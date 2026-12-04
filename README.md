@@ -12,7 +12,7 @@ The repository contains a successfully built VitaSDK shell VPK and an initial, h
 - Basic D-pad / Cross / Circle navigation.
 - Native Vita software keyboard exposed to Lua, including UTF-8/UTF-16 input conversion.
 - Local message-draft saving under `ux0:data/ChatGPTVita/drafts.txt`.
-- Native SceHttp HTTPS POST transport with server-certificate, hostname, certificate-date and known-CA verification enabled; live endpoint compatibility is still pending.
+- Native SceHttp HTTPS POST transport with initialized Vita network/SSL stack and server-certificate, hostname, certificate-date and known-CA verification enabled; live endpoint compatibility is still pending.
 - SIWC authorization URL construction using the documented open-source client parameters.
 - Vita CSPRNG-backed state, nonce, PKCE verifier/S256 challenge and UUIDv4 installation host ID.
 - Persistent installation host ID stored under `ux0:data/ChatGPTVita/host_id.txt`.
