@@ -28,7 +28,7 @@ int main(void) {
     assert(siwc_generate_host_id(host) == 0);
     assert(strncmp(host, "urn:uuid:", 9) == 0 && strlen(host) == SIWC_HOST_ID_LENGTH);
     assert(host[23] == '4');
-    assert(host[18] == '8' || host[18] == '9' || host[18] == 'a' || host[18] == 'b');
+    assert(host[28] == '8' || host[28] == '9' || host[28] == 'a' || host[28] == 'b');
     puts("SIWC cryptographic material tests passed");
     return 0;
 }
