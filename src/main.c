@@ -8,6 +8,7 @@
 #include <vita2d.h>
 #include <psp2/io/stat.h>
 #include "../native/auth/siwc_storage.h"
+#include "../native/ui/ime.h""
 #include <lua.h>
 #include <lauxlib.h>
 #include <lualib.h>
@@ -23,6 +24,16 @@ static int l_vita_rect(lua_State *L) {
     vita2d_draw_rectangle(x,y,w,h,color);
     return 0;
 }
+static int l_vita_input(lua_State *L) {
+    const char *title = luaL_optstring(L, 1, "ChatGPT Vita");
+    const char *initial = luaL_optstring(L, 2, "");
+    char value[SIWC_MAX_VALUE];
+    int rc = vita_ime_input(value, sizeof(value), title, initial);
+    if (rc == 0) { lua_pushstring(L, value); memset(value, 0, sizeof(value)); return 1; }
+    memset(value, 0, sizeof(value));
+    if (rc == 1) lua_pushnil(L); else lua_pushnil(L);
+    return 1;
+}
 static int l_vita_text(lua_State *L) {
     float x=(float)luaL_checknumber(L,1), y=(float)luaL_checknumber(L,2);
     float scale=(float)luaL_checknumber(L,3);
@@ -34,6 +45,7 @@ static int l_vita_text(lua_State *L) {
 static void register_vita_api(lua_State *L) {
     lua_newtable(L);
     lua_pushcfunction(L,l_vita_rect); lua_setfield(L,-2,"rect");
+    lua_pushcfunction(L,l_vita_input); lua_setfield(L,-2,"input");
     lua_pushcfunction(L,l_vita_text); lua_setfield(L,-2,"text");
     lua_setglobal(L,"vita");
 }
