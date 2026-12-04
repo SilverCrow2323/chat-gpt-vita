@@ -11,8 +11,10 @@ The repository contains a successfully built VitaSDK shell VPK and an initial, h
 - Native C entry point, vita2d renderer and LuaJIT frontend.
 - Basic D-pad / Cross / Circle navigation.
 - SIWC authorization URL construction using the documented open-source client parameters.
-- Strict loopback callback query parsing, duplicate security-parameter rejection, OAuth state comparison and plan-usage scope detection.
-- Host-side protocol tests run in GitHub Actions before the Vita build.
+- Vita CSPRNG-backed state, nonce, PKCE verifier/S256 challenge and UUIDv4 installation host ID.
+- Persistent installation host ID stored under `ux0:data/ChatGPTVita/host_id.txt`.
+- Strict loopback callback parsing, duplicate security-parameter rejection, state/registration binding and form-encoded token-exchange body.
+- Exact plan-usage scope detection and host-side protocol/crypto/storage tests in GitHub Actions.
 
 **Not yet implemented or verified:** cryptographic generation of state/nonce/PKCE, browser launch and loopback listener on Vita 3.65, TLS/JWKS ID-token validation, token exchange/refresh/revocation, protected credential storage, Responses API transport, SSE streaming, local chat persistence, localization controls and completion notifications. No complete login has been tested on physical Vita hardware.
 
