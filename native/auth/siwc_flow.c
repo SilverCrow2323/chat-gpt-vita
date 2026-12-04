@@ -101,7 +101,7 @@ int siwc_flow_start(const char *host_id) {
     rc = vita_https_init();
     if (rc != 0) { set_flow_error(vita_https_last_error(), rc); return -1; }
     rc = siwc_listener_start(&g_listener);
-    if (rc != 0) { set_flow_error("Loopback callback listener failed", rc); return -1; }
+    if (rc != 0) { set_flow_error(siwc_listener_last_error(), rc); return -1; }
     n = snprintf(g_redirect_uri, sizeof(g_redirect_uri),
                  "http://127.0.0.1:%u%s", (unsigned int)g_listener.port,
                  SIWC_CALLBACK_PATH);
