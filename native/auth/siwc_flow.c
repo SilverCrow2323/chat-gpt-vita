@@ -4,6 +4,7 @@
 #include "siwc_listener.h"
 #include "siwc_token_response.h"
 #include "siwc_jwt.h"
+#include "siwc_storage.h"
 #include "../net/http_client.h"
 #include <psp2/appmgr.h>
 #include <stdio.h>
@@ -18,6 +19,8 @@ static char g_state_token[SIWC_PKCE_LENGTH + 1];
 static char g_nonce[SIWC_PKCE_LENGTH + 1];
 static char g_redirect_uri[128];
 static char g_issued_client_id[256];
+static char g_pending_client_id[256];
+static int g_first_registration = 1;
 static char g_authorization_code[SIWC_MAX_VALUE];
 static char g_access_token[SIWC_ACCESS_TOKEN_MAX];
 static char g_refresh_token[SIWC_REFRESH_TOKEN_MAX];
@@ -31,6 +34,8 @@ void siwc_flow_cancel(void) {
     memset(g_state_token, 0, sizeof(g_state_token));
     memset(g_nonce, 0, sizeof(g_nonce));
     memset(g_issued_client_id, 0, sizeof(g_issued_client_id));
+    memset(g_pending_client_id, 0, sizeof(g_pending_client_id));
+    g_first_registration = 1;
     memset(g_authorization_code, 0, sizeof(g_authorization_code));
     memset(g_redirect_uri, 0, sizeof(g_redirect_uri));
     g_state = SIWC_FLOW_IDLE;
@@ -79,6 +84,14 @@ int siwc_flow_start(const char *host_id) {
     if (g_state != SIWC_FLOW_IDLE) siwc_flow_cancel();
 
     /* Initializes NetCtl -> Net -> SSL -> HTTP before opening the callback socket. */
+    if (g_session_client_id[0]) {
+        memcpy(g_pending_client_id, g_session_client_id, strlen(g_session_client_id) + 1);
+        g_first_registration = 0;
+    } else {
+        int loaded = siwc_load_client_id("ux0:data/ChatGPTVita/client_id.txt", g_pending_client_id, sizeof(g_pending_client_id));
+        if (loaded < 0) return -1;
+        g_first_registration = loaded == 0;
+    }
     if (vita_https_init() != 0) return -1;
     if (siwc_listener_start(&g_listener) != 0) return -1;
     n = snprintf(g_redirect_uri, sizeof(g_redirect_uri),
@@ -92,8 +105,8 @@ int siwc_flow_start(const char *host_id) {
     }
 
     memset(&params, 0, sizeof(params));
-    params.client_id = "dynamic_agent_client";
-    params.agent_name_hint = "ChatGPT Vita";
+    params.client_id = g_first_registration ? "dynamic_agent_client" : g_pending_client_id;
+    params.agent_name_hint = g_first_registration ? "ChatGPT Vita" : NULL;
     params.host_id = host_id;
     params.redirect_uri = g_redirect_uri;
     params.state = g_state_token;
@@ -127,7 +140,8 @@ siwc_flow_state_t siwc_flow_poll(void) {
         g_state = SIWC_FLOW_ERROR;
         return g_state;
     }
-    rc = (int)siwc_validate_callback(&callback, g_state_token, 1, NULL,
+    rc = (int)siwc_validate_callback(&callback, g_state_token, g_first_registration,
+                                    g_first_registration ? NULL : g_pending_client_id,
                                     issued_client_id, sizeof(issued_client_id));
     if (rc != SIWC_CALLBACK_OK) {
         memset(&callback, 0, sizeof(callback));
@@ -203,6 +217,7 @@ int siwc_flow_exchange(void) {
     memcpy(g_access_token, token.access_token, strlen(token.access_token) + 1);
     memcpy(g_refresh_token, token.refresh_token, strlen(token.refresh_token) + 1);
     memcpy(g_session_client_id, client_id, strlen(client_id) + 1);
+    siwc_store_client_id("ux0:data/ChatGPTVita/client_id.txt", client_id);
     time_t now = time(NULL);
     if (now < 0) goto cleanup;
     g_access_expires_at = now + (time_t)token.expires_in;
