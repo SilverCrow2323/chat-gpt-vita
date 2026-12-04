@@ -210,7 +210,7 @@ int siwc_flow_exchange(void) {
     if (vita_https_post(SIWC_TOKEN_URL, "application/x-www-form-urlencoded",
             form, (size_t)form_len, response, sizeof(response), &http_status) != 0 ||
         http_status != 200) goto cleanup;
-    if (siwc_parse_token_response(response, strlen(response), &token) != 0) goto cleanup;
+    if (siwc_parse_token_response(response, strlen(response), &token) != 0 || !token.refresh_token[0]) goto cleanup;
     if (siwc_validate_id_token_online(token.id_token, nonce, client_id) != 0) goto cleanup;
 
     time_t now = time(NULL);
@@ -254,9 +254,11 @@ int siwc_credentials_refresh(void) {
     now = time(NULL);
     if (now < 0) goto cleanup;
     memset(g_access_token, 0, sizeof(g_access_token));
-    memset(g_refresh_token, 0, sizeof(g_refresh_token));
     memcpy(g_access_token, token.access_token, strlen(token.access_token) + 1);
-    memcpy(g_refresh_token, token.refresh_token, strlen(token.refresh_token) + 1);
+    if (token.refresh_token[0]) {
+        memset(g_refresh_token, 0, sizeof(g_refresh_token));
+        memcpy(g_refresh_token, token.refresh_token, strlen(token.refresh_token) + 1);
+    }
     g_access_expires_at = now + (time_t)token.expires_in;
     rc = 0;
 cleanup:
