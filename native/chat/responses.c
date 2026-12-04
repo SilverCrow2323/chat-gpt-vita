@@ -8,7 +8,7 @@
 #define RESPONSES_URL "https://api.openai.com/v1/responses"
 #define RESPONSES_MODEL "gpt-6.1-sol"
 #define REQUEST_BODY_MAX 8192
-#define SSE_LINE_MAX 8192
+#define SSE_LINE_MAX 16384
 
 typedef struct {
     chat_response_t *response;
@@ -44,15 +44,15 @@ static int append_json_string(char *out, size_t cap, size_t *used, const char *v
 }
 
 static int process_sse_data(sse_context_t *ctx, const char *data, size_t length) {
-    json_token_t tokens[64];
-    char type[96], delta[2048], message[CHAT_RESPONSE_ERROR_MAX];
+    json_token_t tokens[512];
+    char type[96], delta[4096], message[CHAT_RESPONSE_ERROR_MAX];
     int count, type_index, delta_index, message_index;
     if (length == 0) return 0;
     if (length == 6 && memcmp(data, "[DONE]", 6) == 0) {
         ctx->response->completed = 1;
         return 0;
     }
-    count = json_tokens_parse(data, length, tokens, 64);
+    count = json_tokens_parse(data, length, tokens, 512);
     if (count < 1 || tokens[0].type != JSON_TOKEN_OBJECT) return -1;
     type_index = json_object_get(data, tokens, count, 0, "type");
     if (type_index < 0 || tokens[type_index].type != JSON_TOKEN_STRING ||
@@ -129,7 +129,7 @@ int chat_send_prompt(const char *prompt, chat_response_t *response,
     if (n < 0 || (size_t)n >= sizeof(body)) goto cleanup;
     used = (size_t)n;
     if (append_json_string(body, sizeof(body), &used, prompt) != 0) goto cleanup;
-    const char suffix[] = "\",\"stream\":true,\"store\":false}";
+    const char suffix[] = "\",\"stream\":true,\"store\":false,\"max_output_tokens\":1024}";
     if (used + sizeof(suffix) > sizeof(body)) goto cleanup;
     memcpy(body + used, suffix, sizeof(suffix));
     stream.response = response;
@@ -137,6 +137,7 @@ int chat_send_prompt(const char *prompt, chat_response_t *response,
     stream.userdata = userdata;
     rc = vita_https_post_stream(RESPONSES_URL, access_token, body, strlen(body),
                                 stream_chunk, &stream, &status);
+    if (rc == 0 && stream.line_length > 0 && process_sse_line(&stream) != 0) rc = -1;
     response->http_status = status;
     if (rc != 0 || status != 200 || !response->completed || stream.failed) {
         if (!response->error[0]) {
