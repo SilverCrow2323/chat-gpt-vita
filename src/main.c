@@ -30,6 +30,40 @@ static int session_ready(void) {
     return ok;
 }
 
+
+static void draw_button_icon(float x, float y, const char *kind, uint32_t color, float scale) {
+    int s=(int)(3.0f*scale); if(s<2) s=2;
+    int a=(int)x, b=(int)y;
+    if(!strcmp(kind,"cross")) {
+        for(int i=0;i<5;i++){ vita2d_draw_rectangle(a+i*s,b+i*s,s,s,color); vita2d_draw_rectangle(a+(4-i)*s,b+i*s,s,s,color); }
+    } else if(!strcmp(kind,"circle")) {
+        static const int w[9]={2,4,6,6,6,6,6,4,2};
+        for(int i=0;i<9;i++) vita2d_draw_rectangle(a+(6-w[i]/2)*s,b+i*s,w[i]*s,s,color);
+    } else if(!strcmp(kind,"square")) {
+        vita2d_draw_rectangle(a,b,12*s,s,color); vita2d_draw_rectangle(a,b+11*s,12*s,s,color);
+        vita2d_draw_rectangle(a,b,s,12*s,color); vita2d_draw_rectangle(a+11*s,b,s,12*s,color);
+    } else if(!strcmp(kind,"triangle")) {
+        for(int i=0;i<6;i++){ int w=(i+1)*2; vita2d_draw_rectangle(a+(12-w)*s/2,b+i*2*s,w*s,s,color); }
+        vita2d_draw_rectangle(a+2*s,b+11*s,8*s,s,color);
+    } else if(!strcmp(kind,"dpad")) {
+        vita2d_draw_rectangle(a+4*s,b,4*s,12*s,color); vita2d_draw_rectangle(a,b+4*s,12*s,4*s,color);
+        vita2d_draw_rectangle(a+5*s,b-2*s,2*s,3*s,color); vita2d_draw_rectangle(a+5*s,b+11*s,2*s,3*s,color);
+        vita2d_draw_rectangle(a-2*s,b+5*s,3*s,2*s,color); vita2d_draw_rectangle(a+11*s,b+5*s,3*s,2*s,color);
+    } else if(!strcmp(kind,"l") || !strcmp(kind,"r")) {
+        vita2d_draw_rectangle(a,b,15*s,10*s,color);
+        vita2d_draw_rectangle(a+s,b+s,13*s,8*s,0xFF101A29);
+        vita2d_pgf_draw_text(g_font,a+4*s,b+8*s,0xFFFFFFFF,0.55f,kind);
+    }
+}
+static int l_vita_button(lua_State *L) {
+    float x=(float)luaL_checknumber(L,1), y=(float)luaL_checknumber(L,2);
+    const char *kind=luaL_checkstring(L,3);
+    uint32_t color=(uint32_t)luaL_optinteger(L,4,0xFF35D6F4);
+    float scale=(float)luaL_optnumber(L,5,1.0);
+    draw_button_icon(x,y,kind,color,scale);
+    return 0;
+}
+
 static int l_vita_rect(lua_State *L) {
     float x=(float)luaL_checknumber(L,1), y=(float)luaL_checknumber(L,2);
     float w=(float)luaL_checknumber(L,3), h=(float)luaL_checknumber(L,4);
@@ -51,7 +85,7 @@ static int l_vita_sign_in(lua_State *L) {
     if (!g_host_id[0]) lua_pushstring(L, "Installation identity is unavailable - check ux0 storage");
     else if (session_ready()) lua_pushstring(L, "ChatGPT account is already connected");
     else if (siwc_flow_start(g_host_id) == 0) lua_pushstring(L, "Opening official ChatGPT sign-in. Return to this app after login.");
-    else lua_pushstring(L, "Could not start sign-in. Check Wi-Fi and ux0 storage.");
+    else lua_pushstring(L, siwc_flow_last_error());
     return 1;
 }
 static int l_vita_sign_out(lua_State *L) {
@@ -86,11 +120,11 @@ static void draw_streaming_overlay(void) {
     }
     vita2d_start_drawing();
     vita2d_clear_screen();
-    vita2d_draw_rectangle(0, 0, 960, 544, RGBA8(12,16,25,255));
-    vita2d_draw_rectangle(250, 0, 710, 544, RGBA8(25,31,43,255));
-    vita2d_draw_rectangle(292, 120, 628, 370, RGBA8(37,33,26,255));
-    vita2d_pgf_draw_text(g_font, 320, 86, RGBA8(244,242,238,255), 1.0f, "ChatGPT is responding");
-    vita2d_pgf_draw_text(g_font, 320, 150, RGBA8(91,164,224,255), 0.72f, "Live response stream");
+    vita2d_draw_rectangle(0, 0, 960, 544, RGBA8(5,8,14,255));
+    vita2d_draw_rectangle(250, 0, 710, 544, RGBA8(10,17,29,255));
+    vita2d_draw_rectangle(292, 120, 628, 370, RGBA8(17,27,43,255));
+    vita2d_pgf_draw_text(g_font, 320, 86, RGBA8(250,252,255,255), 1.0f, "ChatGPT is responding");
+    vita2d_pgf_draw_text(g_font, 320, 150, RGBA8(53,214,244,255), 0.72f, "Live response stream");
     int y = 188;
     while (*p && y < 448) {
         char line[128];
@@ -109,7 +143,7 @@ static void draw_streaming_overlay(void) {
         while (*p == ' ' || *p == '\n') ++p;
         y += 24;
     }
-    vita2d_pgf_draw_text(g_font, 320, 470, RGBA8(178,170,160,255), 0.62f, "Please wait - keep ChatGPT Vita open");
+    vita2d_pgf_draw_text(g_font, 320, 470, RGBA8(196,210,226,255), 0.62f, "Please wait - keep ChatGPT Vita open");
     vita2d_end_drawing();
     vita2d_swap_buffers();
 }
@@ -158,6 +192,7 @@ static int l_vita_send_message(lua_State *L) {
 static void register_vita_api(lua_State *L) {
     lua_newtable(L);
     lua_pushcfunction(L,l_vita_rect); lua_setfield(L,-2,"rect");
+    lua_pushcfunction(L,l_vita_button); lua_setfield(L,-2,"button");
     lua_pushcfunction(L,l_vita_input); lua_setfield(L,-2,"input");
     lua_pushcfunction(L,l_vita_sign_in); lua_setfield(L,-2,"sign_in");
     lua_pushcfunction(L,l_vita_sign_out); lua_setfield(L,-2,"sign_out");
@@ -257,7 +292,7 @@ int main(int argc,char *argv[]) {
                 ? "ChatGPT account connected. Tokens stay in memory; sign-in is needed after restart."
                 : "Sign-in failed: token exchange or identity verification rejected.";
         } else if (auth_state == SIWC_FLOW_ERROR) {
-            status = "Sign-in callback rejected or browser flow failed. Please retry.";
+            status = siwc_flow_last_error();
         }
         vita2d_start_drawing(); vita2d_clear_screen();
         if (g_font) draw_frontend(screen,selected,status);
