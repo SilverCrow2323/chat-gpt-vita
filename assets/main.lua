@@ -207,6 +207,9 @@ function UI.draw(screen,selected,status)
     end
     rect(292,458,628,54,C.panel)
     text(310,480,0.72,C.muted,status or "")
-    text(310,501,0.65,C.green,"UP/DOWN: navigate    CROSS: open    CIRCLE: back")
-    text(812,501,0.60,C.muted,"SELECT+START: exit")
+    vita.button(310,478,"dpad",C.accent,0.72); text(340,490,0.62,C.white,"Move")
+    vita.button(408,478,"cross",C.accent,0.72); text(432,490,0.62,C.white,"Open")
+    vita.button(492,478,"circle",C.accent,0.72); text(516,490,0.62,C.white,"Back")
+    vita.button(592,478,"square",C.accent,0.72); text(616,490,0.62,C.white,"Menu")
+    vita.button(704,478,"triangle",C.accent,0.72); text(730,490,0.62,C.white,"More")
 end
