@@ -2,10 +2,13 @@
 #include "siwc.h"
 #include "siwc_crypto.h"
 #include "siwc_listener.h"
+#include "siwc_token_response.h"
+#include "siwc_jwt.h"
 #include "../net/http_client.h"
 #include <psp2/appmgr.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 static siwc_listener_t g_listener = { .server_socket = -1, .client_socket = -1, .thread_id = -1 };
 static siwc_flow_state_t g_state = SIWC_FLOW_IDLE;
@@ -16,6 +19,10 @@ static char g_nonce[SIWC_PKCE_LENGTH + 1];
 static char g_redirect_uri[128];
 static char g_issued_client_id[256];
 static char g_authorization_code[SIWC_MAX_VALUE];
+static char g_access_token[SIWC_ACCESS_TOKEN_MAX];
+static char g_refresh_token[SIWC_REFRESH_TOKEN_MAX];
+static char g_session_client_id[256];
+static time_t g_access_expires_at;
 
 void siwc_flow_cancel(void) {
     siwc_listener_stop(&g_listener);
@@ -27,6 +34,40 @@ void siwc_flow_cancel(void) {
     memset(g_authorization_code, 0, sizeof(g_authorization_code));
     memset(g_redirect_uri, 0, sizeof(g_redirect_uri));
     g_state = SIWC_FLOW_IDLE;
+}
+
+void siwc_credentials_clear(void) {
+    memset(g_access_token, 0, sizeof(g_access_token));
+    memset(g_refresh_token, 0, sizeof(g_refresh_token));
+    memset(g_session_client_id, 0, sizeof(g_session_client_id));
+    g_access_expires_at = 0;
+}
+
+int siwc_credentials_is_authenticated(void) {
+    time_t now = time(NULL);
+    return g_access_token[0] != '\0' && now >= 0 && now < g_access_expires_at;
+}
+
+int siwc_credentials_get_access_token(char *out, size_t out_size) {
+    size_t n;
+    if (!out || out_size == 0) return -1;
+    out[0] = '\0';
+    if (!siwc_credentials_is_authenticated()) return -1;
+    n = strlen(g_access_token);
+    if (n >= out_size) return -1;
+    memcpy(out, g_access_token, n + 1);
+    return 0;
+}
+
+int siwc_credentials_get_refresh_token(char *out, size_t out_size) {
+    size_t n;
+    if (!out || out_size == 0) return -1;
+    out[0] = '\0';
+    if (!g_refresh_token[0]) return -1;
+    n = strlen(g_refresh_token);
+    if (n >= out_size) return -1;
+    memcpy(out, g_refresh_token, n + 1);
+    return 0;
 }
 
 int siwc_flow_start(const char *host_id) {
@@ -107,17 +148,20 @@ siwc_flow_state_t siwc_flow_poll(void) {
 int siwc_flow_take_code(char *code, size_t code_size,
                         char *verifier, size_t verifier_size,
                         char *client_id, size_t client_id_size,
-                        char *redirect_uri, size_t redirect_size) {
+                        char *redirect_uri, size_t redirect_size,
+                        char *nonce, size_t nonce_size) {
     if (g_state != SIWC_FLOW_CODE_RECEIVED || !code || !verifier ||
-        !client_id || !redirect_uri ||
+        !client_id || !redirect_uri || !nonce ||
         strlen(g_authorization_code) >= code_size ||
         strlen(g_verifier) >= verifier_size ||
         strlen(g_issued_client_id) >= client_id_size ||
-        strlen(g_redirect_uri) >= redirect_size) return -1;
+        strlen(g_redirect_uri) >= redirect_size ||
+        strlen(g_nonce) >= nonce_size) return -1;
     strcpy(code, g_authorization_code);
     strcpy(verifier, g_verifier);
     strcpy(client_id, g_issued_client_id);
     strcpy(redirect_uri, g_redirect_uri);
+    strcpy(nonce, g_nonce);
     memset(g_authorization_code, 0, sizeof(g_authorization_code));
     memset(g_verifier, 0, sizeof(g_verifier));
     memset(g_challenge, 0, sizeof(g_challenge));
@@ -127,4 +171,50 @@ int siwc_flow_take_code(char *code, size_t code_size,
     memset(g_redirect_uri, 0, sizeof(g_redirect_uri));
     g_state = SIWC_FLOW_IDLE;
     return 0;
+}
+
+int siwc_flow_exchange(void) {
+    char code[SIWC_MAX_VALUE], verifier[SIWC_PKCE_LENGTH + 1];
+    char client_id[256], redirect_uri[128], nonce[SIWC_PKCE_LENGTH + 1];
+    char form[SIWC_MAX_VALUE * 4], response[16384];
+    siwc_token_response_t token;
+    int form_len, http_status = 0, rc = -1;
+    memset(code, 0, sizeof(code));
+    memset(verifier, 0, sizeof(verifier));
+    memset(client_id, 0, sizeof(client_id));
+    memset(redirect_uri, 0, sizeof(redirect_uri));
+    memset(nonce, 0, sizeof(nonce));
+    memset(form, 0, sizeof(form));
+    memset(response, 0, sizeof(response));
+    memset(&token, 0, sizeof(token));
+
+    if (siwc_flow_take_code(code, sizeof(code), verifier, sizeof(verifier),
+            client_id, sizeof(client_id), redirect_uri, sizeof(redirect_uri),
+            nonce, sizeof(nonce)) != 0) goto cleanup;
+    form_len = siwc_build_token_form(form, sizeof(form), client_id, code, verifier, redirect_uri);
+    if (form_len <= 0) goto cleanup;
+    if (vita_https_post(SIWC_TOKEN_URL, "application/x-www-form-urlencoded",
+            form, (size_t)form_len, response, sizeof(response), &http_status) != 0 ||
+        http_status != 200) goto cleanup;
+    if (siwc_parse_token_response(response, strlen(response), &token) != 0) goto cleanup;
+    if (siwc_validate_id_token_online(token.id_token, nonce, client_id) != 0) goto cleanup;
+
+    siwc_credentials_clear();
+    memcpy(g_access_token, token.access_token, strlen(token.access_token) + 1);
+    memcpy(g_refresh_token, token.refresh_token, strlen(token.refresh_token) + 1);
+    memcpy(g_session_client_id, client_id, strlen(client_id) + 1);
+    g_access_expires_at = time(NULL) + (time_t)token.expires_in;
+    rc = 0;
+
+cleanup:
+    if (rc != 0) siwc_credentials_clear();
+    siwc_clear_token_response(&token);
+    memset(code, 0, sizeof(code));
+    memset(verifier, 0, sizeof(verifier));
+    memset(client_id, 0, sizeof(client_id));
+    memset(redirect_uri, 0, sizeof(redirect_uri));
+    memset(nonce, 0, sizeof(nonce));
+    memset(form, 0, sizeof(form));
+    memset(response, 0, sizeof(response));
+    return rc;
 }
