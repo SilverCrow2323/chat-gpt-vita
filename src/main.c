@@ -174,6 +174,7 @@ int main(int argc,char *argv[]) {
     vita2d_init();
     vita2d_set_clear_color(RGBA8(12,16,25,255));
     g_font=vita2d_load_default_pgf();
+    (void)sceIoMkdir("ux0:data/ChatGPTVita", 0777);
     g_lua=luaL_newstate();
     if (g_lua) {
         luaL_openlibs(g_lua);
@@ -184,7 +185,6 @@ int main(int argc,char *argv[]) {
             lua_pop(g_lua,1);
         }
     }
-    (void)sceIoMkdir("ux0:data/ChatGPTVita", 0777);
     int host_ready = siwc_load_or_create_host_id("ux0:data/ChatGPTVita/host_id.txt", g_host_id, sizeof(g_host_id)) == 0;
     int screen=0,selected=0;
     const char *status=host_ready ? "Installation identity ready - sign-in is not connected yet" : "Cannot save installation identity - check ux0 storage";
