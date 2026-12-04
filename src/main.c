@@ -264,7 +264,7 @@ int main(int argc,char *argv[]) {
                     } else { lua_pop(g_lua, 1); }
                 }
                 lua_pop(g_lua, 1);
-                status = g_action_status[0] ? g_action_status : "Choose an action with CROSS";
+                status = g_action_status[0] ? g_action_status : "Choose a Settings option";
             } else if (screen == 1 || screen == 3) {
                 status = "Lua frontend is unavailable";
             } else {
@@ -280,7 +280,7 @@ int main(int argc,char *argv[]) {
                     }
                     lua_pop(g_lua, 1);
                 }
-                if (screen==1) status="New chat - CROSS opens the Vita keyboard";
+                if (screen==1) status="New chat ready";
                 else if (screen==2) status="Conversation history - local drafts";
                 else status="Settings - account and language options";
             }
