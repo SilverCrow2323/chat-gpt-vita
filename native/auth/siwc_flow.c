@@ -57,7 +57,7 @@ int siwc_credentials_get_access_token(char *out, size_t out_size) {
     size_t n;
     if (!out || out_size == 0) return -1;
     out[0] = '\0';
-    if (!siwc_credentials_is_authenticated()) return -1;
+    if (!siwc_credentials_is_authenticated() && siwc_credentials_refresh() != 0) return -1;
     n = strlen(g_access_token);
     if (n >= out_size) return -1;
     memcpy(out, g_access_token, n + 1);
@@ -230,6 +230,37 @@ cleanup:
     memset(client_id, 0, sizeof(client_id));
     memset(redirect_uri, 0, sizeof(redirect_uri));
     memset(nonce, 0, sizeof(nonce));
+    memset(form, 0, sizeof(form));
+    memset(response, 0, sizeof(response));
+    return rc;
+}
+
+int siwc_credentials_refresh(void) {
+    char form[SIWC_MAX_VALUE * 4], response[16384];
+    siwc_token_response_t token;
+    int form_len, http_status = 0, rc = -1;
+    time_t now;
+    memset(form, 0, sizeof(form));
+    memset(response, 0, sizeof(response));
+    memset(&token, 0, sizeof(token));
+    if (!g_refresh_token[0] || !g_session_client_id[0]) goto cleanup;
+    form_len = siwc_build_refresh_form(form, sizeof(form), g_session_client_id, g_refresh_token);
+    if (form_len <= 0) goto cleanup;
+    if (vita_https_post(SIWC_TOKEN_URL, "application/x-www-form-urlencoded",
+            form, (size_t)form_len, response, sizeof(response), &http_status) != 0 ||
+        http_status != 200) goto cleanup;
+    if (siwc_parse_token_response(response, strlen(response), &token) != 0) goto cleanup;
+    if (siwc_validate_refresh_id_token_online(token.id_token, g_session_client_id) != 0) goto cleanup;
+    now = time(NULL);
+    if (now < 0) goto cleanup;
+    memset(g_access_token, 0, sizeof(g_access_token));
+    memset(g_refresh_token, 0, sizeof(g_refresh_token));
+    memcpy(g_access_token, token.access_token, strlen(token.access_token) + 1);
+    memcpy(g_refresh_token, token.refresh_token, strlen(token.refresh_token) + 1);
+    g_access_expires_at = now + (time_t)token.expires_in;
+    rc = 0;
+cleanup:
+    siwc_clear_token_response(&token);
     memset(form, 0, sizeof(form));
     memset(response, 0, sizeof(response));
     return rc;
