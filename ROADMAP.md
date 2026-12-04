@@ -34,6 +34,7 @@ Legend: [ ] not started · [~] in progress · [x] verified complete
 - [x] Generate state, nonce, PKCE verifier and S256 challenge using the Vita system CSPRNG and Mbed TLS.
 - [ ] Start the documented loopback listener and launch the official system browser.
 - [x] Build and test the form-encoded authorization-code exchange body with exact callback URI and resource.
+- [~] Add native SceHttp HTTPS POST transport with strict certificate/hostname/date/known-CA checks (compile and live endpoint verification pending).
 - [ ] Send the token exchange over verified HTTPS.
 - [ ] Validate ID-token signature/JWKS, issuer, audience, expiry and nonce.
 - [x] Validate callback errors, registration binding and exact plan-usage scope presence in the protocol core.
