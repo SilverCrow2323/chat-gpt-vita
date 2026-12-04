@@ -1,6 +1,6 @@
 local C = {
-    bg=0xFF19100C, panel=0xFF25211A, panel2=0xFF302A21,
-    accent=0xFF5BA4E0, white=0xFFF4F2EE, muted=0xFFB2AAA0, green=0xFF7BC89B
+    bg=0xFF0A0805, panel=0xFF1D110A, panel2=0xFF2A1B10,
+    accent=0xFFF4D635, white=0xFFFFFCFA, muted=0xFFE2D2C4, green=0xFFA1E05B, shadow=0xFF000000
 }
 local language = "en"
 local languages = {"en","it","es","fr","de","pt"}
@@ -70,6 +70,7 @@ local function draw_wrapped(x,y,content,color,max_lines)
                 cut = space
             end
         end
+        vita.text(x + 1, y + (line - 1) * 19 + 1, 0.64, C.shadow, part)
         vita.text(x, y + (line - 1) * 19, 0.64, color, part)
         remaining = string.sub(remaining, cut + 1)
         if explicit_newline then remaining = string.sub(remaining, 2) end
@@ -77,7 +78,7 @@ local function draw_wrapped(x,y,content,color,max_lines)
     end
 end
 local function rect(x,y,w,h,c) vita.rect(x,y,w,h,c) end
-local function text(x,y,s,c,v) vita.text(x,y,s,c,v) end
+local function text(x,y,s,c,v) vita.text(x+1,y+1,s,C.shadow,v); vita.text(x,y,s,c,v) end
 local function sidebar(selected)
     rect(0,0,250,544,C.panel)
     text(28,48,1.15,C.white,"CHATGPT")
@@ -116,7 +117,7 @@ function UI.action(screen,selected)
             local result = vita.sign_in()
             if string.find(result, "already") then return T("already_connected") end
             if string.find(result, "Opening") then return T("signin_started") end
-            return T("signin_error")
+            return result
         elseif selected == 2 then
             notifications_enabled = not notifications_enabled
             vita.set_notifications(notifications_enabled)
@@ -202,8 +203,7 @@ function UI.draw(screen,selected,status)
             if selected == i - 1 then rect(314,y-25,580,46,C.panel2) end
             text(332,y,0.78,selected == i - 1 and C.white or C.muted,label)
         end
-        text(326,400,0.68,C.muted,T("settings_hint"))
-        text(326,426,0.64,C.accent,T("signin_help"))
+        text(326,400,0.68,C.muted,T("signin_help"))
     end
     rect(292,458,628,54,C.panel)
     text(310,480,0.72,C.muted,status or "")
