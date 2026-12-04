@@ -19,6 +19,8 @@ Legend: [ ] not started · [~] in progress · [x] verified complete
 - [x] Create VitaSDK CMake project and application metadata.
 - [x] Embed LuaJIT and implement the native C/Lua rendering bridge.
 - [x] Implement basic Vita controller navigation.
+- [x] Integrate the native Vita IME keyboard with UTF-8 conversion for Lua.
+- [x] Save composed message drafts to ux0 storage (not yet a conversation history).
 - [x] Build and package a shell VPK in GitHub Actions.
 - [ ] Install and test the shell VPK on a physical Vita 1000.
 
