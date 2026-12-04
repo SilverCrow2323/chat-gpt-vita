@@ -10,6 +10,7 @@
 #include "../native/auth/siwc_storage.h"
 #include "../native/ui/ime.h"
 #include "../native/auth/siwc.h"
+#include "../native/auth/siwc_flow.h"
 #include <lua.h>
 #include <lauxlib.h>
 #include <lualib.h>
@@ -36,6 +37,17 @@ static int l_vita_input(lua_State *L) {
     if (rc == 1) lua_pushnil(L); else lua_pushnil(L);
     return 1;
 }
+static int l_vita_sign_in(lua_State *L) {
+    if (!g_host_id[0]) lua_pushstring(L, "Installation identity is unavailable - check ux0 storage");
+    else if (siwc_credentials_is_authenticated()) lua_pushstring(L, "ChatGPT account is already connected");
+    else if (siwc_flow_start(g_host_id) == 0) lua_pushstring(L, "Opening official ChatGPT sign-in. Return to this app after login.");
+    else lua_pushstring(L, "Could not start sign-in. Check Wi-Fi and ux0 storage.");
+    return 1;
+}
+static int l_vita_authenticated(lua_State *L) {
+    lua_pushboolean(L, siwc_credentials_is_authenticated());
+    return 1;
+}
 static int l_vita_text(lua_State *L) {
     float x=(float)luaL_checknumber(L,1), y=(float)luaL_checknumber(L,2);
     float scale=(float)luaL_checknumber(L,3);
@@ -48,6 +60,8 @@ static void register_vita_api(lua_State *L) {
     lua_newtable(L);
     lua_pushcfunction(L,l_vita_rect); lua_setfield(L,-2,"rect");
     lua_pushcfunction(L,l_vita_input); lua_setfield(L,-2,"input");
+    lua_pushcfunction(L,l_vita_sign_in); lua_setfield(L,-2,"sign_in");
+    lua_pushcfunction(L,l_vita_authenticated); lua_setfield(L,-2,"authenticated");
     lua_pushcfunction(L,l_vita_text); lua_setfield(L,-2,"text");
     lua_setglobal(L,"vita");
 }
@@ -96,7 +110,7 @@ int main(int argc,char *argv[]) {
         if (pressed&SCE_CTRL_UP) selected=(selected+2)%3;
         if (pressed&SCE_CTRL_DOWN) selected=(selected+1)%3;
         if (pressed&SCE_CTRL_CROSS) {
-            if (screen == 1) {
+            if (screen == 1 || screen == 3) {
                 lua_getglobal(g_lua, "UI");
                 if (lua_istable(g_lua, -1)) {
                     lua_getfield(g_lua, -1, "action");
@@ -113,7 +127,7 @@ int main(int argc,char *argv[]) {
                     } else { lua_pop(g_lua, 1); }
                 }
                 lua_pop(g_lua, 1);
-                status = g_action_status[0] ? g_action_status : "Compose a message with CROSS";
+                status = g_action_status[0] ? g_action_status : "Choose an action with CROSS";
             } else {
                 screen=selected+1;
                 if (screen==1) status="New chat - CROSS opens the Vita keyboard";
@@ -121,7 +135,15 @@ int main(int argc,char *argv[]) {
                 else status="Settings - account and language options";
             }
         }
-        if (pressed&SCE_CTRL_CIRCLE) { screen=0; status="Frontend ready - account sign-in is not connected yet"; }
+        if (pressed&SCE_CTRL_CIRCLE) { screen=0; status="Frontend ready"; }
+        siwc_flow_state_t auth_state = siwc_flow_poll();
+        if (auth_state == SIWC_FLOW_CODE_RECEIVED) {
+            status = siwc_flow_exchange() == 0
+                ? "ChatGPT account connected. Tokens stay in memory; sign-in is needed after restart."
+                : "Sign-in failed: token exchange or identity verification rejected.";
+        } else if (auth_state == SIWC_FLOW_ERROR) {
+            status = "Sign-in callback rejected or browser flow failed. Please retry.";
+        }
         vita2d_start_drawing(); vita2d_clear_screen();
         if (g_font) draw_frontend(screen,selected,status);
         vita2d_end_drawing(); vita2d_swap_buffers();
