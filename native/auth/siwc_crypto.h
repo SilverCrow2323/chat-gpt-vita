@@ -13,6 +13,8 @@ extern "C" {
 int siwc_random_bytes(unsigned char *out, size_t length);
 int siwc_base64url_encode(char *out, size_t out_size,
                           const unsigned char *input, size_t input_size);
+int siwc_base64url_decode(unsigned char *out, size_t out_size, size_t *written,
+                          const char *input, size_t input_size);
 int siwc_sha256_base64url(char *out, size_t out_size,
                           const unsigned char *input, size_t input_size);
 int siwc_generate_pkce(char verifier[SIWC_PKCE_LENGTH + 1],
