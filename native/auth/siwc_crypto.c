@@ -69,6 +69,58 @@ int siwc_base64url_encode(char *out, size_t out_size,
     return (int)j;
 }
 
+
+static int base64url_value(unsigned char ch) {
+    if (ch >= 'A' && ch <= 'Z') return ch - 'A';
+    if (ch >= 'a' && ch <= 'z') return ch - 'a' + 26;
+    if (ch >= '0' && ch <= '9') return ch - '0' + 52;
+    if (ch == '-') return 62;
+    if (ch == '_') return 63;
+    return -1;
+}
+
+int siwc_base64url_decode(unsigned char *out, size_t out_size, size_t *written,
+                          const char *input, size_t input_size) {
+    size_t i = 0, j = 0;
+    if (written) *written = 0;
+    if (!out || !input || !written || input_size % 4 == 1) return -1;
+    size_t required = (input_size / 4) * 3 +
+                      (input_size % 4 == 0 ? 0 : input_size % 4 - 1);
+    if (required > out_size) return -1;
+    while (i + 4 <= input_size) {
+        int a = base64url_value((unsigned char)input[i]);
+        int b = base64url_value((unsigned char)input[i+1]);
+        int c = base64url_value((unsigned char)input[i+2]);
+        int d = base64url_value((unsigned char)input[i+3]);
+        if (a < 0 || b < 0 || c < 0 || d < 0) goto fail;
+        unsigned int v = ((unsigned int)a << 18) | ((unsigned int)b << 12) |
+                         ((unsigned int)c << 6) | (unsigned int)d;
+        out[j++] = (unsigned char)(v >> 16);
+        out[j++] = (unsigned char)(v >> 8);
+        out[j++] = (unsigned char)v;
+        i += 4;
+    }
+    if (input_size - i == 2) {
+        int a = base64url_value((unsigned char)input[i]);
+        int b = base64url_value((unsigned char)input[i+1]);
+        if (a < 0 || b < 0 || (b & 15) != 0) goto fail;
+        out[j++] = (unsigned char)((a << 2) | (b >> 4));
+    } else if (input_size - i == 3) {
+        int a = base64url_value((unsigned char)input[i]);
+        int b = base64url_value((unsigned char)input[i+1]);
+        int c = base64url_value((unsigned char)input[i+2]);
+        if (a < 0 || b < 0 || c < 0 || (c & 3) != 0) goto fail;
+        out[j++] = (unsigned char)((a << 2) | (b >> 4));
+        out[j++] = (unsigned char)((b << 4) | (c >> 2));
+    }
+    *written = j;
+    return 0;
+fail:
+    memset(out, 0, out_size);
+    *written = 0;
+    return -1;
+}
+
 int siwc_sha256_base64url(char *out, size_t out_size,
                           const unsigned char *input, size_t input_size) {
     unsigned char digest[32];
