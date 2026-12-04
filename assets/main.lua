@@ -6,6 +6,7 @@ UI={}
 local latest_draft = ""
 local latest_prompt = ""
 local latest_response = ""
+local conversation_context = ""
 local history_preview = ""
 local history_file = io.open("ux0:data/ChatGPTVita/history.txt", "rb")
 if history_file then
@@ -59,13 +60,20 @@ local function sidebar(selected)
     rect(22,472,206,1,C.panel2)
     text(24,506,0.70,C.muted,"PS VITA  |  3.65 ENSO")
 end
+function UI.new_chat()
+    latest_prompt = ""
+    latest_response = ""
+    latest_draft = ""
+    conversation_context = ""
+end
+
 function UI.action(screen,selected)
     if screen == 3 then return vita.sign_in() end
     if screen ~= 1 then return "No action available" end
     local prompt = vita.input("Message ChatGPT", latest_draft)
     if not prompt then return "Message composition cancelled" end
     if prompt == "" then return "Empty message not sent" end
-    local answer, err = vita.send_message(prompt, history_preview)
+    local answer, err = vita.send_message(prompt, conversation_context)
     if not answer then
         local draft = io.open("ux0:data/ChatGPTVita/drafts.txt", "ab")
         if draft then
@@ -78,11 +86,13 @@ function UI.action(screen,selected)
     latest_prompt = prompt
     latest_response = answer
     latest_draft = ""
+    local turn_record = "USER\n" .. prompt .. "\nASSISTANT\n" .. answer .. "\n"
+    conversation_context = string.sub(conversation_context .. turn_record, -3000)
     local history = io.open("ux0:data/ChatGPTVita/history.txt", "ab")
     if history then
-        history:write("USER\n", prompt, "\nASSISTANT\n", answer, "\n\n--------------------\n")
+        history:write(turn_record, "\n--------------------\n")
         history:close()
-        history_preview = string.sub(history_preview .. "USER\n" .. prompt .. "\nASSISTANT\n" .. answer .. "\n", -1200)
+        history_preview = string.sub(history_preview .. turn_record, -1200)
     end
     return "Response completed and saved to local history."
 end
