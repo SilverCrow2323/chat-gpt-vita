@@ -96,7 +96,7 @@ int siwc_validate_id_token_documents(const char *jwt, const char *expected_nonce
                                      const char *discovery_json, size_t discovery_length,
                                      const char *jwks_json, size_t jwks_length) {
     char header_json[JWT_PART_MAX], claims_json[JWT_PART_MAX];
-    char alg[16], kid[256], issuer[128], nonce[256], subject[512], audience[256];
+    char alg[16], kid[256], issuer[128], nonce[256], subject[512];
     char jwks_uri[512], azp[256];
     unsigned char signature[512], modulus[512], exponent[8], digest[32];
     size_t sig_len = 0, n_len = 0, e_len = 0;
