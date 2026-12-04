@@ -22,6 +22,9 @@ local function draw_wrapped(x,y,content,color,max_lines)
     for line = 1,max_lines do
         if remaining == "" then break end
         local cut = math.min(70, #remaining)
+        local newline = remaining:find("\n", 1, true)
+        local explicit_newline = newline and newline <= cut
+        if explicit_newline then cut = newline - 1 end
         while cut > 1 and cut < #remaining do
             local b = string.byte(remaining, cut + 1)
             if b and b >= 128 and b < 192 then cut = cut - 1 else break end
@@ -35,7 +38,9 @@ local function draw_wrapped(x,y,content,color,max_lines)
             end
         end
         vita.text(x, y + (line - 1) * 19, 0.64, color, part)
-        remaining = string.sub(remaining, cut + 1):gsub("^%s+", "")
+        remaining = string.sub(remaining, cut + 1)
+        if explicit_newline then remaining = string.sub(remaining, 2) end
+        remaining = remaining:gsub("^%s+", "")
     end
 end
 local function rect(x,y,w,h,c) vita.rect(x,y,w,h,c) end
