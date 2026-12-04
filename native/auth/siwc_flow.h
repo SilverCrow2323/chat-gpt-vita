@@ -11,6 +11,7 @@ typedef enum {
 
 /* Starts the official system-browser flow. host_id must be the stable installation UUID. */
 int siwc_flow_start(const char *host_id);
+const char *siwc_flow_last_error(void);
 /* Polls the loopback listener; returns the current siwc_flow_state_t. */
 siwc_flow_state_t siwc_flow_poll(void);
 /* Copies the one-time authorization code, verifier, client ID and redirect URI.
