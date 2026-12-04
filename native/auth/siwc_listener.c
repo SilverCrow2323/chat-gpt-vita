@@ -1,4 +1,5 @@
 #include "siwc_listener.h"
+#include "siwc_crypto.h"
 #include <string.h>
 #include <stdio.h>
 #include <psp2/net/net.h>
@@ -47,7 +48,7 @@ static int read_request(int fd, char *out, size_t cap) {
 }
 
 static int callback_thread(SceSize args, void *argp) {
-    siwc_listener_t *listener = (siwc_listener_t *)argp;
+    siwc_listener_t *listener = *(siwc_listener_t **)argp;
     char request[CALLBACK_REQUEST_MAX];
     char target[CALLBACK_TARGET_MAX];
     char callback_url[CALLBACK_TARGET_MAX + 128];
