@@ -8,6 +8,13 @@
 #define CALLBACK_REQUEST_MAX 4096
 #define CALLBACK_TARGET_MAX 3072
 
+static void listener_set_state(siwc_listener_t *listener, int state) {
+    __atomic_store_n(&listener->state, state, __ATOMIC_RELEASE);
+}
+static int listener_get_state(const siwc_listener_t *listener) {
+    return __atomic_load_n(&listener->state, __ATOMIC_ACQUIRE);
+}
+
 static int send_all(int fd, const char *data, size_t length) {
     size_t sent = 0;
     while (sent < length) {
@@ -58,7 +65,7 @@ static int callback_thread(SceSize args, void *argp) {
 
     client = sceNetAccept(listener->server_socket, NULL, NULL);
     if (client < 0) {
-        listener->state = -1;
+        listener_set_state(listener, -1);
         return 0;
     }
     listener->client_socket = client;
@@ -78,7 +85,7 @@ static int callback_thread(SceSize args, void *argp) {
     listener->client_socket = -1;
     sceNetSocketClose(listener->server_socket);
     listener->server_socket = -1;
-    listener->state = parsed == 0 ? 2 : -1;
+    listener_set_state(listener, parsed == 0 ? 2 : -1);
     memset(request, 0, sizeof(request));
     memset(target, 0, sizeof(target));
     memset(callback_url, 0, sizeof(callback_url));
@@ -94,7 +101,7 @@ int siwc_listener_start(siwc_listener_t *listener) {
     listener->server_socket = -1;
     listener->client_socket = -1;
     listener->thread_id = -1;
-    listener->state = 0;
+    listener_set_state(listener, 0);
     if (siwc_random_bytes(random_port, sizeof(random_port)) != 0) return -1;
     unsigned int base = 49152U + ((((unsigned int)random_port[0] << 8) | random_port[1]) % 16384U);
 
@@ -119,7 +126,7 @@ int siwc_listener_start(siwc_listener_t *listener) {
         return -1;
     }
     listener->server_socket = fd;
-    listener->state = 1;
+    listener_set_state(listener, 1);
     listener->thread_id = sceKernelCreateThread("siwc_callback",
         callback_thread, 0x10000100, 0x10000, 0, 0, NULL);
     if (listener->thread_id < 0 ||
@@ -132,11 +139,11 @@ int siwc_listener_start(siwc_listener_t *listener) {
 
 int siwc_listener_poll(const siwc_listener_t *listener, siwc_callback_t *callback) {
     if (!listener) return -1;
-    if (listener->state == 2) {
+    if (listener_get_state(listener) == 2) {
         if (callback) memcpy(callback, &listener->callback, sizeof(*callback));
         return 1;
     }
-    return listener->state < 0 ? -1 : 0;
+    return listener_get_state(listener) < 0 ? -1 : 0;
 }
 
 void siwc_listener_stop(siwc_listener_t *listener) {
