@@ -4,6 +4,38 @@ local C = {
 }
 UI={}
 local latest_draft = ""
+local latest_prompt = ""
+local latest_response = ""
+local history_preview = ""
+local history_file = io.open("ux0:data/ChatGPTVita/history.txt", "rb")
+if history_file then
+    local size = history_file:seek("end") or 0
+    history_file:seek("set", math.max(0, size - 1200))
+    history_preview = history_file:read("*a") or ""
+    history_file:close()
+end
+
+local function draw_wrapped(x,y,content,color,max_lines)
+    local remaining = content or ""
+    for line = 1,max_lines do
+        if remaining == "" then break end
+        local cut = math.min(70, #remaining)
+        while cut > 1 and cut < #remaining do
+            local b = string.byte(remaining, cut + 1)
+            if b and b >= 128 and b < 192 then cut = cut - 1 else break end
+        end
+        local part = string.sub(remaining, 1, cut)
+        if cut < #remaining then
+            local space = part:match(".*()%s")
+            if space and space > 25 then
+                part = string.sub(part, 1, space - 1)
+                cut = space
+            end
+        end
+        text(x, y + (line - 1) * 19, 0.64, color, part)
+        remaining = string.sub(remaining, cut + 1):gsub("^%s+", "")
+    end
+end
 local function rect(x,y,w,h,c) vita.rect(x,y,w,h,c) end
 local function text(x,y,s,c,v) vita.text(x,y,s,c,v) end
 local function sidebar(selected)
