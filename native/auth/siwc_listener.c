@@ -7,6 +7,9 @@
 
 #define CALLBACK_REQUEST_MAX 4096
 #define CALLBACK_TARGET_MAX 3072
+static char g_listener_error[144];
+static int listener_error(const char *stage, int rc) { snprintf(g_listener_error,sizeof(g_listener_error),"%s (0x%08X)",stage,(unsigned int)rc); return rc; }
+const char *siwc_listener_last_error(void) { return g_listener_error[0] ? g_listener_error : "No loopback listener error"; }
 
 static void listener_set_state(siwc_listener_t *listener, int state) {
     __atomic_store_n(&listener->state, state, __ATOMIC_RELEASE);
@@ -96,43 +99,60 @@ int siwc_listener_start(siwc_listener_t *listener) {
     unsigned char random_port[2];
     SceNetSockaddrIn address;
     int fd = -1;
-    if (!listener) return -1;
+    int last_bind_error = -1;
+    int rc;
+    g_listener_error[0] = 0;
+    if (!listener) return listener_error("Invalid loopback listener", -1);
     memset(listener, 0, sizeof(*listener));
     listener->server_socket = -1;
     listener->client_socket = -1;
     listener->thread_id = -1;
     listener_set_state(listener, 0);
-    if (siwc_random_bytes(random_port, sizeof(random_port)) != 0) return -1;
+    if (siwc_random_bytes(random_port, sizeof(random_port)) != 0) return listener_error("Vita random generator failed for callback port", -1);
     unsigned int base = 49152U + ((((unsigned int)random_port[0] << 8) | random_port[1]) % 16384U);
 
     for (unsigned int i = 0; i < 32; ++i) {
         unsigned int port = 49152U + ((base - 49152U + i) % 16384U);
         fd = sceNetSocket("siwc_loopback", SCE_NET_AF_INET, SCE_NET_SOCK_STREAM, SCE_NET_IPPROTO_TCP);
-        if (fd < 0) return -1;
+        if (fd < 0) return listener_error("sceNetSocket failed", fd);
         memset(&address, 0, sizeof(address));
         address.sin_len = sizeof(address);
         address.sin_family = SCE_NET_AF_INET;
         address.sin_port = sceNetHtons((unsigned short)port);
         address.sin_addr.s_addr = sceNetHtonl(SCE_NET_INADDR_LOOPBACK);
-        if (sceNetBind(fd, (SceNetSockaddr *)&address, sizeof(address)) == 0) {
+        rc = sceNetBind(fd, (SceNetSockaddr *)&address, sizeof(address));
+        if (rc == 0) {
             listener->port = (unsigned short)port;
             break;
         }
+        last_bind_error = rc;
         sceNetSocketClose(fd);
         fd = -1;
     }
-    if (fd < 0 || sceNetListen(fd, 1) < 0) {
-        if (fd >= 0) sceNetSocketClose(fd);
-        return -1;
+    if (fd < 0) return listener_error("Cannot bind loopback callback port", last_bind_error);
+    rc = sceNetListen(fd, 1);
+    if (rc < 0) {
+        sceNetSocketClose(fd);
+        return listener_error("sceNetListen failed", rc);
     }
     listener->server_socket = fd;
     listener_set_state(listener, 1);
     listener->thread_id = sceKernelCreateThread("siwc_callback",
         callback_thread, 0x10000100, 0x10000, 0, 0, NULL);
-    if (listener->thread_id < 0 ||
-        sceKernelStartThread(listener->thread_id, sizeof(listener), &listener) < 0) {
-        siwc_listener_stop(listener);
-        return -1;
+    if (listener->thread_id < 0) {
+        sceNetSocketClose(listener->server_socket);
+        listener->server_socket = -1;
+        listener_set_state(listener, -1);
+        return listener_error("Cannot create callback thread", listener->thread_id);
+    }
+    rc = sceKernelStartThread(listener->thread_id, sizeof(listener), &listener);
+    if (rc < 0) {
+        sceNetSocketClose(listener->server_socket);
+        listener->server_socket = -1;
+        sceKernelDeleteThread(listener->thread_id);
+        listener->thread_id = -1;
+        listener_set_state(listener, -1);
+        return listener_error("Cannot start callback thread", rc);
     }
     return 0;
 }
