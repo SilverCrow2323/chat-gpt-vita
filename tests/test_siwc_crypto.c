@@ -13,10 +13,16 @@ static int is_b64url(const char *s) {
 int main(void) {
     char verifier[SIWC_PKCE_LENGTH + 1], challenge[SIWC_PKCE_LENGTH + 1];
     char state[SIWC_PKCE_LENGTH + 1], nonce[SIWC_PKCE_LENGTH + 1];
-    char host[SIWC_HOST_ID_LENGTH + 1], digest[44];
+    char host[SIWC_HOST_ID_LENGTH + 1], digest[44], encoded[64];
+    unsigned char decoded[32];
+    size_t decoded_size = 0;
     const unsigned char abc[] = "abc";
     assert(siwc_sha256_base64url(digest, sizeof(digest), abc, 3) == 0);
     assert(strcmp(digest, "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0") == 0);
+    assert(siwc_base64url_encode(encoded, sizeof(encoded), abc, 3) == 4);
+    assert(siwc_base64url_decode(decoded, sizeof(decoded), &decoded_size, encoded, 4) == 0);
+    assert(decoded_size == 3 && memcmp(decoded, abc, 3) == 0);
+    assert(siwc_base64url_decode(decoded, sizeof(decoded), &decoded_size, "a", 1) != 0);
     assert(siwc_generate_pkce(verifier, challenge) == 0);
     assert(strlen(verifier) == SIWC_PKCE_LENGTH && is_b64url(verifier));
     assert(strlen(challenge) == SIWC_PKCE_LENGTH && is_b64url(challenge));
