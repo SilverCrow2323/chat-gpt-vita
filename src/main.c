@@ -290,7 +290,7 @@ int main(int argc,char *argv[]) {
         if (auth_state == SIWC_FLOW_CODE_RECEIVED) {
             status = siwc_flow_exchange() == 0
                 ? "ChatGPT account connected. Tokens stay in memory; sign-in is needed after restart."
-                : "Sign-in failed: token exchange or identity verification rejected.";
+                : siwc_flow_last_error();
         } else if (auth_state == SIWC_FLOW_ERROR) {
             status = siwc_flow_last_error();
         }
