@@ -32,7 +32,7 @@ local function draw_wrapped(x,y,content,color,max_lines)
                 cut = space
             end
         end
-        text(x, y + (line - 1) * 19, 0.64, color, part)
+        vita.text(x, y + (line - 1) * 19, 0.64, color, part)
         remaining = string.sub(remaining, cut + 1):gsub("^%s+", "")
     end
 end
@@ -56,16 +56,29 @@ function UI.action(screen,selected)
     if screen == 3 then return vita.sign_in() end
     if screen ~= 1 then return "No action available" end
     local prompt = vita.input("Message ChatGPT", latest_draft)
-    if not prompt then return "Draft editing cancelled" end
-    if prompt == "" then return "Empty message not saved" end
-    local file = io.open("ux0:data/ChatGPTVita/drafts.txt", "ab")
-    if not file then return "Cannot save draft - check ux0 storage" end
-    file:write(os.date("!%Y-%m-%dT%H:%M:%SZ"), "\n", prompt, "\n\n")
-    file:close()
-    latest_draft = prompt
-    return "Draft saved locally. Sign-in is required to send it."
+    if not prompt then return "Message composition cancelled" end
+    if prompt == "" then return "Empty message not sent" end
+    local answer, err = vita.send_message(prompt)
+    if not answer then
+        local draft = io.open("ux0:data/ChatGPTVita/drafts.txt", "ab")
+        if draft then
+            draft:write(os.date("!%Y-%m-%dT%H:%M:%SZ"), "\n", prompt, "\n\n")
+            draft:close()
+        end
+        latest_draft = prompt
+        return "Send failed: " .. tostring(err) .. " (draft saved)"
+    end
+    latest_prompt = prompt
+    latest_response = answer
+    latest_draft = ""
+    local history = io.open("ux0:data/ChatGPTVita/history.txt", "ab")
+    if history then
+        history:write("USER\n", prompt, "\nASSISTANT\n", answer, "\n\n--------------------\n")
+        history:close()
+        history_preview = string.sub(history_preview .. "USER\n" .. prompt .. "\nASSISTANT\n" .. answer .. "\n", -1200)
+    end
+    return "Response completed and saved to local history."
 end
-
 function UI.draw(screen,selected,status)
     rect(0,0,960,544,C.bg); sidebar(selected)
     local headings={"Your conversations","New conversation","Conversation history","Settings"}
@@ -81,18 +94,28 @@ function UI.draw(screen,selected,status)
         text(326,342,0.78,C.muted,"Secure connection and streamed responses")
         text(326,368,0.78,C.muted,"Local conversation history")
     elseif screen==1 then
-        text(326,190,1.0,C.white,"Compose a message")
-        text(326,230,0.82,C.muted,"Press CROSS to open the native Vita keyboard.")
-        text(326,258,0.82,C.muted,"Your text can be saved locally as a draft.")
-        if latest_draft ~= "" then
-            text(326,314,0.76,C.accent,"LATEST DRAFT")
-            local preview = latest_draft
-            if #preview > 72 then preview = string.sub(preview,1,69) .. "..." end
-            text(326,344,0.72,C.white,preview)
+        if latest_response ~= "" then
+            text(326,166,0.72,C.accent,"YOU")
+            draw_wrapped(326,188,latest_prompt,C.white,2)
+            text(326,234,0.72,C.green,"CHATGPT")
+            draw_wrapped(326,256,latest_response,C.white,8)
+            text(326,420,0.66,C.muted,"CROSS: new message")
+        else
+            text(326,190,1.0,C.white,"New conversation")
+            text(326,230,0.82,C.muted,"Press CROSS to write and send a message.")
+            text(326,258,0.82,C.muted,"Responses stream live over verified HTTPS.")
+            if latest_draft ~= "" then
+                text(326,314,0.76,C.accent,"SAVED DRAFT")
+                draw_wrapped(326,344,latest_draft,C.white,3)
+            end
         end
     elseif screen==2 then
-        text(326,190,1.0,C.white,"No conversations yet")
-        text(326,230,0.82,C.muted,"Local history storage is not implemented yet.")
+        text(326,166,0.82,C.accent,"LOCAL CONVERSATION HISTORY")
+        if history_preview ~= "" then
+            draw_wrapped(326,194,history_preview,C.white,11)
+        else
+            text(326,220,0.82,C.muted,"No saved conversations yet.")
+        end
     else
         text(326,190,1.0,C.white,"Application settings")
         text(326,230,0.82,C.muted,"Language: English (default)")
