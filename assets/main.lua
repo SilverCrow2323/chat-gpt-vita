@@ -27,7 +27,7 @@ function UI.action(screen,selected)
     if prompt == "" then return "Empty message not saved" end
     local file = io.open("ux0:data/ChatGPTVita/drafts.txt", "ab")
     if not file then return "Cannot save draft - check ux0 storage" end
-    file:write(os.date("!%Y-%m-%dT%H:%M:%SZ"), "\\n", prompt, "\\n\\n")
+    file:write(os.date("!%Y-%m-%dT%H:%M:%SZ"), "\n", prompt, "\\n\\n")
     file:close()
     latest_draft = prompt
     return "Draft saved locally. Sign-in is required to send it."
