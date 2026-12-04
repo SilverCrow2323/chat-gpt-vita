@@ -2,6 +2,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <limits.h>
+#include <stdio.h>
 #include <psp2/sysmodule.h>
 #include <psp2/net/http.h>
 #include <psp2/net/net.h>
@@ -15,6 +16,9 @@
 static unsigned char g_net_memory[NET_MEMORY_SIZE];
 
 static int g_http_ready;
+static char g_http_error[160];
+static int http_init_error(const char *stage, int rc) { snprintf(g_http_error, sizeof(g_http_error), "%s", stage); return rc; }
+const char *vita_https_last_error(void) { return g_http_error[0] ? g_http_error : "No HTTPS initialization error"; }
 
 static int load_module(SceSysmoduleModuleId id) {
     int rc = sceSysmoduleLoadModule(id);
@@ -26,30 +30,31 @@ static int load_module(SceSysmoduleModuleId id) {
 static int http_start(void) {
     int rc;
     if (g_http_ready) return 0;
-    if ((rc = load_module(SCE_SYSMODULE_NET)) < 0) return rc;
+    g_http_error[0] = 0;
+    if ((rc = load_module(SCE_SYSMODULE_NET)) < 0) return http_init_error("Cannot load SceNet module", rc);
     /* Vita network control must be initialized before the network stack. */
     rc = sceNetCtlInit();
-    if (rc < 0) return rc;
+    if (rc < 0) return http_init_error("sceNetCtlInit failed", rc);
     SceNetInitParam net_param;
     net_param.memory = g_net_memory;
     net_param.size = (int)sizeof(g_net_memory);
     net_param.flags = 0;
     rc = sceNetInit(&net_param);
-    if (rc < 0) return rc;
-    if ((rc = load_module(SCE_SYSMODULE_SSL)) < 0) return rc;
+    if (rc < 0) return http_init_error("sceNetInit failed", rc);
+    if ((rc = load_module(SCE_SYSMODULE_SSL)) < 0) return http_init_error("Cannot load SceSsl module", rc);
     rc = sceSslInit(SSL_POOL_SIZE);
-    if (rc < 0 && rc != (int)SCE_SSL_ERROR_ALREADY_INITED) return rc;
-    if ((rc = load_module(SCE_SYSMODULE_HTTP)) < 0) return rc;
-    if ((rc = load_module(SCE_SYSMODULE_HTTPS)) < 0) return rc;
+    if (rc < 0 && rc != (int)SCE_SSL_ERROR_ALREADY_INITED) return http_init_error("sceSslInit failed", rc);
+    if ((rc = load_module(SCE_SYSMODULE_HTTP)) < 0) return http_init_error("Cannot load SceHttp module", rc);
+    if ((rc = load_module(SCE_SYSMODULE_HTTPS)) < 0) return http_init_error("Cannot load SceHttps module", rc);
     rc = sceHttpInit(HTTP_POOL_SIZE);
-    if (rc < 0 && rc != (int)SCE_HTTP_ERROR_ALREADY_INITED) return rc;
+    if (rc < 0 && rc != (int)SCE_HTTP_ERROR_ALREADY_INITED) return http_init_error("sceHttpInit failed", rc);
     /* Never weaken certificate, hostname or validity checks. */
     rc = sceHttpsEnableOption(SCE_HTTPS_FLAG_SERVER_VERIFY |
                               SCE_HTTPS_FLAG_CN_CHECK |
                               SCE_HTTPS_FLAG_NOT_AFTER_CHECK |
                               SCE_HTTPS_FLAG_NOT_BEFORE_CHECK |
                               SCE_HTTPS_FLAG_KNOWN_CA_CHECK);
-    if (rc < 0) return rc;
+    if (rc < 0) return http_init_error("Strict TLS certificate verification setup failed", rc);
     g_http_ready = 1;
     return 0;
 }
