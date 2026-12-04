@@ -124,3 +124,62 @@ int vita_https_post(const char *url, const char *content_type,
     return https_request(SCE_HTTP_METHOD_POST, url, content_type, body, body_size,
                          response, response_size, http_status);
 }
+
+int vita_https_post_stream(const char *url, const char *bearer_token,
+                           const void *body, size_t body_size,
+                           vita_https_stream_callback callback, void *userdata,
+                           int *http_status) {
+    int tmpl = -1, conn = -1, req = -1, rc = -1;
+    char authorization[4200];
+    unsigned char chunk[4096];
+    int auth_len;
+    if (http_status) *http_status = 0;
+    memset(authorization, 0, sizeof(authorization));
+    memset(chunk, 0, sizeof(chunk));
+    if (!url || strncmp(url, "https://", 8) != 0 ||
+        !bearer_token || !bearer_token[0] || !body || body_size == 0 ||
+        body_size > UINT_MAX || !callback || !http_status) return -1;
+    auth_len = snprintf(authorization, sizeof(authorization), "Bearer %s", bearer_token);
+    if (auth_len < 0 || (size_t)auth_len >= sizeof(authorization)) goto cleanup;
+    if (http_start() < 0) goto cleanup;
+
+    tmpl = sceHttpCreateTemplate("ChatGPT-Vita/0.1", SCE_HTTP_VERSION_1_1, 1);
+    if (tmpl < 0) goto cleanup;
+    if (sceHttpSetAutoRedirect(tmpl, SCE_HTTP_DISABLE) < 0 ||
+        sceHttpSetResolveTimeOut(tmpl, 10U * 1000U * 1000U) < 0 ||
+        sceHttpSetResolveRetry(tmpl, 2) < 0 ||
+        sceHttpSetConnectTimeOut(tmpl, 25U * 1000U * 1000U) < 0 ||
+        sceHttpSetSendTimeOut(tmpl, 30U * 1000U * 1000U) < 0 ||
+        sceHttpSetRecvTimeOut(tmpl, 90U * 1000U * 1000U) < 0) goto cleanup;
+    conn = sceHttpCreateConnectionWithURL(tmpl, url, 0);
+    if (conn < 0) goto cleanup;
+    req = sceHttpCreateRequestWithURL(conn, SCE_HTTP_METHOD_POST, url,
+                                      (unsigned long long)body_size);
+    if (req < 0) goto cleanup;
+    if (sceHttpSetResponseHeaderMaxSize(req, HTTP_RESPONSE_HEADERS) < 0 ||
+        sceHttpAddRequestHeader(req, "Content-Type", "application/json", SCE_HTTP_HEADER_OVERWRITE) < 0 ||
+        sceHttpAddRequestHeader(req, "Accept", "text/event-stream", SCE_HTTP_HEADER_OVERWRITE) < 0 ||
+        sceHttpAddRequestHeader(req, "Authorization", authorization, SCE_HTTP_HEADER_OVERWRITE) < 0 ||
+        sceHttpAddRequestHeader(req, "Cache-Control", "no-store", SCE_HTTP_HEADER_OVERWRITE) < 0) goto cleanup;
+    if (sceHttpSendRequest(req, body, (unsigned int)body_size) < 0) goto cleanup;
+    if (sceHttpGetStatusCode(req, http_status) < 0) goto cleanup;
+    if (*http_status != 200) { rc = 0; goto cleanup; }
+
+    for (;;) {
+        int n = sceHttpReadData(req, chunk, sizeof(chunk));
+        if (n < 0) goto cleanup;
+        if (n == 0) break;
+        if (callback((const char *)chunk, (size_t)n, userdata) != 0) {
+            rc = -2;
+            goto cleanup;
+        }
+    }
+    rc = 0;
+cleanup:
+    if (req >= 0) sceHttpDeleteRequest(req);
+    if (conn >= 0) sceHttpDeleteConnection(conn);
+    if (tmpl >= 0) sceHttpDeleteTemplate(tmpl);
+    memset(authorization, 0, sizeof(authorization));
+    memset(chunk, 0, sizeof(chunk));
+    return rc;
+}
