@@ -9,6 +9,7 @@
 #include <psp2/appmgr.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdio.h>
 #include <time.h>
 
 static siwc_listener_t g_listener = { .server_socket = -1, .client_socket = -1, .thread_id = -1 };
@@ -26,6 +27,11 @@ static char g_access_token[SIWC_ACCESS_TOKEN_MAX];
 static char g_refresh_token[SIWC_REFRESH_TOKEN_MAX];
 static char g_session_client_id[256];
 static time_t g_access_expires_at;
+static char g_last_error[192];
+static void set_flow_error(const char *stage, int code) {
+    snprintf(g_last_error, sizeof(g_last_error), "%s (0x%08X)", stage, (unsigned int)code);
+}
+const char *siwc_flow_last_error(void) { return g_last_error[0] ? g_last_error : "No additional diagnostic"; }
 
 void siwc_flow_cancel(void) {
     siwc_listener_stop(&g_listener);
@@ -79,7 +85,8 @@ int siwc_flow_start(const char *host_id) {
     siwc_authorize_params_t params;
     char authorize_url[8192];
     int n, rc;
-    if (!host_id || !host_id[0]) return -1;
+    g_last_error[0] = '\0';
+    if (!host_id || !host_id[0]) { set_flow_error("Installation ID unavailable", -1); return -1; }
     if (g_state == SIWC_FLOW_WAITING) return -1;
     if (g_state != SIWC_FLOW_IDLE) siwc_flow_cancel();
 
@@ -89,17 +96,20 @@ int siwc_flow_start(const char *host_id) {
         g_first_registration = 0;
     } else {
         int loaded = siwc_load_client_id("ux0:data/ChatGPTVita/client_id.txt", g_pending_client_id, sizeof(g_pending_client_id));
-        if (loaded < 0) return -1;
+        if (loaded < 0) { set_flow_error("Cannot read issued client ID from ux0", loaded); return -1; }
         g_first_registration = loaded == 0;
     }
-    if (vita_https_init() != 0) return -1;
-    if (siwc_listener_start(&g_listener) != 0) return -1;
+    rc = vita_https_init();
+    if (rc != 0) { set_flow_error("Vita network/HTTPS initialization failed", rc); return -1; }
+    rc = siwc_listener_start(&g_listener);
+    if (rc != 0) { set_flow_error("Loopback callback listener failed", rc); return -1; }
     n = snprintf(g_redirect_uri, sizeof(g_redirect_uri),
                  "http://127.0.0.1:%u%s", (unsigned int)g_listener.port,
                  SIWC_CALLBACK_PATH);
     if (n < 0 || (size_t)n >= sizeof(g_redirect_uri) ||
         siwc_generate_pkce(g_verifier, g_challenge) != 0 ||
         siwc_generate_state_nonce(g_state_token, g_nonce) != 0) {
+        set_flow_error("PKCE/state/authorization URL preparation failed", -1);
         siwc_flow_cancel();
         return -1;
     }
@@ -114,6 +124,7 @@ int siwc_flow_start(const char *host_id) {
     params.pkce_challenge = g_challenge;
     rc = siwc_build_authorize_url(authorize_url, sizeof(authorize_url), &params);
     if (rc != 0) {
+        set_flow_error("Authorization URL is invalid or too long", rc);
         siwc_flow_cancel();
         return -1;
     }
@@ -122,6 +133,7 @@ int siwc_flow_start(const char *host_id) {
     rc = sceAppMgrLaunchAppByUri(0x20000, authorize_url);
     memset(authorize_url, 0, sizeof(authorize_url));
     if (rc < 0) {
+        set_flow_error("Vita could not launch the system browser", rc);
         siwc_flow_cancel();
         return -1;
     }
@@ -136,6 +148,7 @@ siwc_flow_state_t siwc_flow_poll(void) {
     rc = siwc_listener_poll(&g_listener, &callback);
     if (rc == 0) return SIWC_FLOW_WAITING;
     if (rc < 0) {
+        set_flow_error("Loopback callback listener stopped unexpectedly", rc);
         siwc_flow_cancel();
         g_state = SIWC_FLOW_ERROR;
         return g_state;
@@ -144,6 +157,7 @@ siwc_flow_state_t siwc_flow_poll(void) {
                                     g_first_registration ? NULL : g_pending_client_id,
                                     issued_client_id, sizeof(issued_client_id));
     if (rc != SIWC_CALLBACK_OK) {
+        set_flow_error("OAuth callback validation failed", rc);
         memset(&callback, 0, sizeof(callback));
         siwc_listener_stop(&g_listener);
         siwc_flow_cancel();
@@ -204,14 +218,14 @@ int siwc_flow_exchange(void) {
 
     if (siwc_flow_take_code(code, sizeof(code), verifier, sizeof(verifier),
             client_id, sizeof(client_id), redirect_uri, sizeof(redirect_uri),
-            nonce, sizeof(nonce)) != 0) goto cleanup;
+            nonce, sizeof(nonce)) != 0) { set_flow_error("Authorization code missing", -1); goto cleanup; }
     form_len = siwc_build_token_form(form, sizeof(form), client_id, code, verifier, redirect_uri);
-    if (form_len <= 0) goto cleanup;
-    if (vita_https_post(SIWC_TOKEN_URL, "application/x-www-form-urlencoded",
-            form, (size_t)form_len, response, sizeof(response), &http_status) != 0 ||
-        http_status != 200) goto cleanup;
-    if (siwc_parse_token_response(response, strlen(response), &token) != 0 || !token.refresh_token[0]) goto cleanup;
-    if (siwc_validate_id_token_online(token.id_token, nonce, client_id) != 0) goto cleanup;
+    if (form_len <= 0) { set_flow_error("Cannot build token exchange request", form_len); goto cleanup; }
+    int http_rc = vita_https_post(SIWC_TOKEN_URL, "application/x-www-form-urlencoded",
+            form, (size_t)form_len, response, sizeof(response), &http_status);
+    if (http_rc != 0 || http_status != 200) { set_flow_error("OAuth token HTTPS exchange failed", http_rc != 0 ? http_rc : http_status); goto cleanup; }
+    if (siwc_parse_token_response(response, strlen(response), &token) != 0 || !token.refresh_token[0]) { set_flow_error("OAuth token response invalid or missing refresh token", -1); goto cleanup; }
+    if (siwc_validate_id_token_online(token.id_token, nonce, client_id) != 0) { set_flow_error("OpenAI ID-token/JWKS verification failed", -1); goto cleanup; }
 
     time_t now = time(NULL);
     if (now < 0) goto cleanup;
@@ -222,6 +236,7 @@ int siwc_flow_exchange(void) {
     siwc_store_client_id("ux0:data/ChatGPTVita/client_id.txt", client_id);
     g_access_expires_at = now + (time_t)token.expires_in;
     rc = 0;
+    g_last_error[0] = '\0';
 
 cleanup:
     siwc_clear_token_response(&token);
