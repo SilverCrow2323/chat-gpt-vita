@@ -32,7 +32,7 @@ int main(void) {
     assert(count > 0);
     int s = json_object_get(escaped, tokens, count, 0, "s");
     assert(s >= 0);
-    assert(json_token_copy_string(escaped, &tokens[s], value, sizeof(value)) == 5);
+    assert(json_token_copy_string(escaped, &tokens[s], value, sizeof(value)) == 9);
     assert(value[0] == 'l' && value[4] == '\n');
     assert((unsigned char)value[5] == 0xF0);
     assert(json_tokens_parse("{\"x\":1", 6, tokens, 64) < 0);
