@@ -56,6 +56,8 @@ siwc_callback_result_t siwc_validate_callback(
 int siwc_build_token_form(char *out, size_t out_size,
                           const char *client_id, const char *code,
                           const char *code_verifier, const char *redirect_uri);
+int siwc_build_refresh_form(char *out, size_t out_size,
+                            const char *client_id, const char *refresh_token);
 
 /* Validate state using a constant-time comparison. */
 int siwc_validate_state(const char *expected, const char *received);
