@@ -25,7 +25,8 @@ int siwc_load_or_create_host_id(const char *path, char *out, size_t out_size) {
     out[0] = '\0';
     f = fopen(path, "rb");
     if (f) {
-        size_t n = fread(loaded, 1, sizeof(loaded), f);
+        size_t n = fread(loaded, 1, sizeof(loaded) - 1, f);
+        loaded[n] = '\0';
         int failed = ferror(f);
         fclose(f);
         if (!failed && n == SIWC_HOST_ID_LENGTH &&
