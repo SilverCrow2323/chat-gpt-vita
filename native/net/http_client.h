@@ -6,6 +6,7 @@
  * The response is always NUL-terminated when response_size is nonzero.
  */
 int vita_https_init(void);
+const char *vita_https_last_error(void);
 int vita_https_get(const char *url, char *response, size_t response_size, int *http_status);
 typedef int (*vita_https_stream_callback)(const char *chunk, size_t length, void *userdata);
 int vita_https_post_stream(const char *url, const char *bearer_token,
