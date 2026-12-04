@@ -1,6 +1,6 @@
 local C = {
     bg=0xFF19100C, panel=0xFF25211A, panel2=0xFF302A21,
-    accent=0xFFE0A45B, white=0xFFF4F2EE, muted=0xFFB2AAA0, green=0xFF7BC89B
+    accent=0xFF5BA4E0, white=0xFFF4F2EE, muted=0xFFB2AAA0, green=0xFF7BC89B
 }
 UI={}
 local function rect(x,y,w,h,c) vita.rect(x,y,w,h,c) end
