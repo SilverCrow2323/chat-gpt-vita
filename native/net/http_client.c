@@ -1,0 +1,92 @@
+#include "http_client.h"
+#include <string.h>
+#include <limits.h>
+#include <psp2/sysmodule.h>
+#include <psp2/net/http.h>
+
+#define HTTP_POOL_SIZE (1024U * 1024U)
+#define HTTP_RESPONSE_HEADERS 8192U
+
+static int g_http_ready;
+
+static int load_module(SceSysmoduleModuleId id) {
+    int rc = sceSysmoduleLoadModule(id);
+    /* A module already loaded by the system is not a fatal condition. */
+    if (rc == 0 || rc == 0x800F0013) return 0;
+    return rc;
+}
+
+static int http_start(void) {
+    int rc;
+    if (g_http_ready) return 0;
+    if ((rc = load_module(SCE_SYSMODULE_NET)) < 0) return rc;
+    if ((rc = load_module(SCE_SYSMODULE_HTTP)) < 0) return rc;
+    if ((rc = load_module(SCE_SYSMODULE_HTTPS)) < 0) return rc;
+    rc = sceHttpInit(HTTP_POOL_SIZE);
+    if (rc < 0 && rc != SCE_HTTP_ERROR_ALREADY_INITED) return rc;
+    /* Never weaken certificate, hostname or validity checks. */
+    rc = sceHttpsEnableOption(SCE_HTTPS_FLAG_SERVER_VERIFY |
+                              SCE_HTTPS_FLAG_CN_CHECK |
+                              SCE_HTTPS_FLAG_NOT_AFTER_CHECK |
+                              SCE_HTTPS_FLAG_NOT_BEFORE_CHECK |
+                              SCE_HTTPS_FLAG_KNOWN_CA_CHECK);
+    if (rc < 0) return rc;
+    g_http_ready = 1;
+    return 0;
+}
+
+int vita_https_post(const char *url, const char *content_type,
+                    const void *body, size_t body_size,
+                    char *response, size_t response_size,
+                    int *http_status) {
+    int tmpl = -1, conn = -1, req = -1, rc = -1;
+    size_t used = 0;
+    if (response && response_size) response[0] = '\0';
+    if (http_status) *http_status = 0;
+    if (!url || strncmp(url, "https://", 8) != 0 ||
+        !content_type || !body || body_size == 0 ||
+        body_size > UINT_MAX || !response || response_size < 2 || !http_status)
+        return -1;
+    if (http_start() < 0) return -1;
+
+    tmpl = sceHttpCreateTemplate("ChatGPT-Vita/0.1", SCE_HTTP_VERSION_1_1, 1);
+    if (tmpl < 0) goto cleanup;
+    if (sceHttpSetAutoRedirect(tmpl, SCE_HTTP_DISABLE) < 0) goto cleanup;
+    if (sceHttpSetResolveTimeOut(tmpl, 10U * 1000U * 1000U) < 0) goto cleanup;
+    if (sceHttpSetResolveRetry(tmpl, 2) < 0) goto cleanup;
+    if (sceHttpSetConnectTimeOut(tmpl, 25U * 1000U * 1000U) < 0) goto cleanup;
+    if (sceHttpSetSendTimeOut(tmpl, 30U * 1000U * 1000U) < 0) goto cleanup;
+    if (sceHttpSetRecvTimeOut(tmpl, 45U * 1000U * 1000U) < 0) goto cleanup;
+
+    conn = sceHttpCreateConnectionWithURL(tmpl, url, 0);
+    if (conn < 0) goto cleanup;
+    req = sceHttpCreateRequestWithURL(conn, SCE_HTTP_METHOD_POST, url,
+                                      (unsigned long long)body_size);
+    if (req < 0) goto cleanup;
+    if (sceHttpSetResponseHeaderMaxSize(req, HTTP_RESPONSE_HEADERS) < 0) goto cleanup;
+    if (sceHttpAddRequestHeader(req, "Content-Type", content_type, SCE_HTTP_HEADER_OVERWRITE) < 0) goto cleanup;
+    if (sceHttpAddRequestHeader(req, "Accept", "application/json", SCE_HTTP_HEADER_OVERWRITE) < 0) goto cleanup;
+    if (sceHttpAddRequestHeader(req, "Cache-Control", "no-store", SCE_HTTP_HEADER_OVERWRITE) < 0) goto cleanup;
+    if (sceHttpSendRequest(req, body, (unsigned int)body_size) < 0) goto cleanup;
+    if (sceHttpGetStatusCode(req, http_status) < 0) goto cleanup;
+
+    for (;;) {
+        int n;
+        if (used + 1 >= response_size) { rc = -2; goto cleanup; }
+        n = sceHttpReadData(req, response + used, (unsigned int)(response_size - used - 1));
+        if (n < 0) goto cleanup;
+        if (n == 0) break;
+        used += (size_t)n;
+        response[used] = '\0';
+    }
+    rc = 0;
+
+cleanup:
+    if (req >= 0) sceHttpDeleteRequest(req);
+    if (conn >= 0) sceHttpDeleteConnection(conn);
+    if (tmpl >= 0) sceHttpDeleteTemplate(tmpl);
+    if (rc != 0 && response && response_size) {
+        memset(response, 0, response_size);
+    }
+    return rc;
+}
