@@ -21,13 +21,14 @@ local function sidebar(selected)
     text(24,506,0.70,C.muted,"PS VITA  |  3.65 ENSO")
 end
 function UI.action(screen,selected)
+    if screen == 3 then return vita.sign_in() end
     if screen ~= 1 then return "No action available" end
     local prompt = vita.input("Message ChatGPT", latest_draft)
     if not prompt then return "Draft editing cancelled" end
     if prompt == "" then return "Empty message not saved" end
     local file = io.open("ux0:data/ChatGPTVita/drafts.txt", "ab")
     if not file then return "Cannot save draft - check ux0 storage" end
-    file:write(os.date("!%Y-%m-%dT%H:%M:%SZ"), "\n", prompt, "\\n\\n")
+    file:write(os.date("!%Y-%m-%dT%H:%M:%SZ"), "\n", prompt, "\n\n")
     file:close()
     latest_draft = prompt
     return "Draft saved locally. Sign-in is required to send it."
@@ -63,8 +64,10 @@ function UI.draw(screen,selected,status)
     else
         text(326,190,1.0,C.white,"Application settings")
         text(326,230,0.82,C.muted,"Language: English (default)")
-        text(326,260,0.82,C.muted,"Account: not connected")
-        text(326,290,0.82,C.muted,"Network: not initialized")
+        text(326,260,0.82,C.muted,vita.authenticated() and "Account: connected (temporary session)" or "Account: not connected")
+        text(326,290,0.82,C.muted,"Press CROSS to sign in with your ChatGPT account.")
+        text(326,320,0.72,C.accent,"Official SIWC login - no API key")
+        text(326,350,0.72,C.muted,"Tokens are held in memory only; restart requires sign-in.")
     end
     rect(292,458,628,54,C.panel)
     text(310,480,0.72,C.muted,status or "")
