@@ -5,6 +5,7 @@
 #include <psp2/common_dialog.h>
 #include <psp2/ime_dialog.h>
 #include <psp2/sysmodule.h>
+#include <psp2/kernel/threadmgr.h>
 
 #define INPUT_LIMIT SCE_IME_DIALOG_MAX_TEXT_LENGTH
 
