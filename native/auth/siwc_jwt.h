@@ -12,4 +12,5 @@ int siwc_validate_id_token_documents(const char *jwt, const char *expected_nonce
 /* Fetches official discovery/JWKS documents over the strict-TLS Vita transport. */
 int siwc_validate_id_token_online(const char *jwt, const char *expected_nonce,
                                   const char *client_id);
+int siwc_validate_refresh_id_token_online(const char *jwt, const char *client_id);
 #endif
