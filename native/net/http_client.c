@@ -1,5 +1,6 @@
 #include "http_client.h"
 #include <string.h>
+#include <stdio.h>
 #include <limits.h>
 #include <psp2/sysmodule.h>
 #include <psp2/net/http.h>
@@ -37,11 +38,11 @@ static int http_start(void) {
     if (rc < 0) return rc;
     if ((rc = load_module(SCE_SYSMODULE_SSL)) < 0) return rc;
     rc = sceSslInit(SSL_POOL_SIZE);
-    if (rc < 0 && rc != SCE_SSL_ERROR_ALREADY_INITED) return rc;
+    if (rc < 0 && rc != (int)SCE_SSL_ERROR_ALREADY_INITED) return rc;
     if ((rc = load_module(SCE_SYSMODULE_HTTP)) < 0) return rc;
     if ((rc = load_module(SCE_SYSMODULE_HTTPS)) < 0) return rc;
     rc = sceHttpInit(HTTP_POOL_SIZE);
-    if (rc < 0 && rc != SCE_HTTP_ERROR_ALREADY_INITED) return rc;
+    if (rc < 0 && rc != (int)SCE_HTTP_ERROR_ALREADY_INITED) return rc;
     /* Never weaken certificate, hostname or validity checks. */
     rc = sceHttpsEnableOption(SCE_HTTPS_FLAG_SERVER_VERIFY |
                               SCE_HTTPS_FLAG_CN_CHECK |
