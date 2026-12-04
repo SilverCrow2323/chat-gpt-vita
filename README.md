@@ -2,7 +2,7 @@
 
 A native PlayStation Vita homebrew client for OpenAI services. Target: PS Vita 1000 OLED, firmware 3.65 Ensō, built with VitaSDK.
 
-> **Status: native shell implemented; CI build pending.** A VitaSDK CMake project, native vita2d runtime, LuaJIT-rendered interface, controller navigation, and automated VPK packaging workflow are now in the repository. This shell is not yet a functional ChatGPT client: account sign-in, networking, streaming, local history, and notifications remain unimplemented and no build has yet been verified on hardware.
+> **Status: native shell VPK built successfully; full client still in development.** A VitaSDK CMake project, native vita2d runtime, LuaJIT-rendered interface, controller navigation, and automated VPK packaging workflow are now in the repository. The shell VPK was built and package-verified by GitHub Actions on 2026-12-04 (artifact: `ChatGPTVita.vpk`, Title ID `CGVT00001`). This shell is not yet a functional ChatGPT client: account sign-in, networking, streaming, local history, and notifications remain unimplemented and no build has yet been verified on hardware.
 
 ## Product direction
 
