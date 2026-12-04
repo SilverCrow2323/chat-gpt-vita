@@ -19,6 +19,12 @@ siwc_flow_state_t siwc_flow_poll(void);
 int siwc_flow_take_code(char *code, size_t code_size,
                         char *verifier, size_t verifier_size,
                         char *client_id, size_t client_id_size,
-                        char *redirect_uri, size_t redirect_size);
+                        char *redirect_uri, size_t redirect_size,
+                        char *nonce, size_t nonce_size);
+int siwc_flow_exchange(void);
+int siwc_credentials_get_access_token(char *out, size_t out_size);
+int siwc_credentials_get_refresh_token(char *out, size_t out_size);
+int siwc_credentials_is_authenticated(void);
+void siwc_credentials_clear(void);
 void siwc_flow_cancel(void);
 #endif
