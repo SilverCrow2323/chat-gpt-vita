@@ -52,3 +52,13 @@
 - Added refresh-token grant handling and verification of rotated ID tokens.
 - Persisted only the non-secret issued client ID; access and refresh tokens remain in memory and are cleared on process exit.
 - Build/test status: pending latest CI run. Physical Vita browser, callback and live TLS behavior still require console testing.
+
+
+## 2026-12-04 — First interactive chat test build
+
+- Connected the Settings screen to the official SIWC browser sign-in flow, including returning-client ID persistence, HTTPS token exchange, RS256/JWKS validation and refresh-token handling.
+- Added Responses API requests using the authorized bearer token, GPT-6.2 Sol as the default model, bounded SSE streaming and `store:false`.
+- Added live text rendering, local multi-turn context and an append-only local conversation history.
+- Added English, Italian, Spanish, French, German and Portuguese UI settings.
+- Added native Vita completion notifications and a persistent enable/disable setting; notifications are foreground-only.
+- Host tests, LuaJIT syntax validation, VitaSDK build and VPK integrity verification passed. Physical Vita 1000 / 3.65 Ensō testing remains outstanding.
