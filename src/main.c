@@ -1,0 +1,95 @@
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <psp2/ctrl.h>
+#include <psp2/kernel/processmgr.h>
+#include <psp2/kernel/threadmgr.h>
+#include <psp2/kernel/clib.h>
+#include <vita2d.h>
+#include <lua.h>
+#include <lauxlib.h>
+#include <lualib.h>
+
+static lua_State *g_lua;
+
+static int l_vita_rect(lua_State *L) {
+    float x=(float)luaL_checknumber(L,1), y=(float)luaL_checknumber(L,2);
+    float w=(float)luaL_checknumber(L,3), h=(float)luaL_checknumber(L,4);
+    uint32_t color=(uint32_t)luaL_checkinteger(L,5);
+    vita2d_draw_rectangle(x,y,w,h,color);
+    return 0;
+}
+static int l_vita_text(lua_State *L) {
+    float x=(float)luaL_checknumber(L,1), y=(float)luaL_checknumber(L,2);
+    float scale=(float)luaL_checknumber(L,3);
+    uint32_t color=(uint32_t)luaL_checkinteger(L,4);
+    const char *value=luaL_checkstring(L,5);
+    vita2d_pgf_draw_text(x,y,color,scale,value);
+    return 0;
+}
+static void register_vita_api(lua_State *L) {
+    lua_newtable(L);
+    lua_pushcfunction(L,l_vita_rect); lua_setfield(L,-2,"rect");
+    lua_pushcfunction(L,l_vita_text); lua_setfield(L,-2,"text");
+    lua_setglobal(L,"vita");
+}
+static void draw_frontend(int screen,int selected,const char *status) {
+    if (!g_lua) return;
+    lua_getglobal(g_lua,"UI");
+    if (!lua_istable(g_lua,-1)) { lua_pop(g_lua,1); return; }
+    lua_getfield(g_lua,-1,"draw");
+    if (!lua_isfunction(g_lua,-1)) { lua_pop(g_lua,2); return; }
+    lua_pushinteger(g_lua,screen);
+    lua_pushinteger(g_lua,selected);
+    lua_pushstring(g_lua,status ? status : "");
+    if (lua_pcall(g_lua,3,0,0)!=0) {
+        const char *error=lua_tostring(g_lua,-1);
+        vita2d_pgf_draw_text(28.0f,510.0f,RGBA8(255,90,90,255),0.8f,error ? error : "Lua frontend error");
+        lua_pop(g_lua,1);
+    }
+    lua_pop(g_lua,1);
+}
+int main(int argc,char *argv[]) {
+    (void)argc; (void)argv;
+    sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
+    vita2d_init();
+    vita2d_set_clear_color(RGBA8(12,16,25,255));
+    vita2d_pgf *font=vita2d_load_default_pgf();
+    g_lua=luaL_newstate();
+    if (g_lua) {
+        luaL_openlibs(g_lua);
+        register_vita_api(g_lua);
+        if (luaL_dofile(g_lua,"app0:assets/main.lua")!=0) {
+            const char *error=lua_tostring(g_lua,-1);
+            sceClibPrintf("ChatGPT Vita Lua: %s\n",error ? error : "load failed");
+            lua_pop(g_lua,1);
+        }
+    }
+    int screen=0,selected=0;
+    const char *status="Frontend ready - account sign-in is not connected yet";
+    uint32_t previous=0;
+    for (;;) {
+        SceCtrlData pad; memset(&pad,0,sizeof(pad));
+        sceCtrlPeekBufferPositive(0,&pad,1);
+        uint32_t pressed=pad.buttons & ~previous; previous=pad.buttons;
+        if ((pad.buttons & (SCE_CTRL_SELECT|SCE_CTRL_START))==(SCE_CTRL_SELECT|SCE_CTRL_START)) break;
+        if (pressed&SCE_CTRL_UP) selected=(selected+2)%3;
+        if (pressed&SCE_CTRL_DOWN) selected=(selected+1)%3;
+        if (pressed&SCE_CTRL_CROSS) {
+            screen=selected;
+            if (screen==0) status="New chat - connect your ChatGPT account to begin";
+            else if (screen==1) status="Conversation history will be stored locally";
+            else status="Settings - language and account controls are planned";
+        }
+        if (pressed&SCE_CTRL_CIRCLE) { screen=0; status="Frontend ready - account sign-in is not connected yet"; }
+        vita2d_start_drawing(); vita2d_clear_screen();
+        if (font) draw_frontend(screen,selected,status);
+        else vita2d_pgf_draw_text(32.0f,64.0f,RGBA8(255,255,255,255),1.0f,"ChatGPT Vita - font initialization failed");
+        vita2d_end_drawing(); vita2d_swap_buffers();
+        sceKernelDelayThread(16000);
+    }
+    if (g_lua) lua_close(g_lua);
+    vita2d_fini();
+    sceKernelExitProcess(0);
+    return 0;
+}
