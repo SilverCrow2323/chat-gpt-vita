@@ -8,7 +8,8 @@
 #include <vita2d.h>
 #include <psp2/io/stat.h>
 #include "../native/auth/siwc_storage.h"
-#include "../native/ui/ime.h""
+#include "../native/ui/ime.h"
+#include "../native/auth/siwc.h"
 #include <lua.h>
 #include <lauxlib.h>
 #include <lualib.h>
