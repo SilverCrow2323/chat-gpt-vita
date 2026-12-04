@@ -163,5 +163,5 @@ void siwc_listener_stop(siwc_listener_t *listener) {
         sceKernelDeleteThread(listener->thread_id);
         listener->thread_id = -1;
     }
-    if (listener->state == 1) listener->state = 0;
+    if (listener_get_state(listener) == 1) listener_set_state(listener, 0);
 }
