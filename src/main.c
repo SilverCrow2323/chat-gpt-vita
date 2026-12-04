@@ -9,6 +9,7 @@
 #include <psp2/io/stat.h>
 #include "../native/auth/siwc_storage.h"
 #include "../native/ui/ime.h"
+#include "../native/ui/notification.h"
 #include "../native/auth/siwc.h"
 #include "../native/auth/siwc_flow.h"
 #include "../native/chat/responses.h"
@@ -132,6 +133,7 @@ static int l_vita_send_message(lua_State *L) {
     int rc = chat_send_prompt(combined, &response, on_chat_delta, NULL);
     memset(combined, 0, sizeof(combined));
     if (rc == 0) {
+        vita_notify_send("ChatGPT Vita: response completed");
         lua_pushlstring(L, response.text, response.text_length);
         memset(&response, 0, sizeof(response));
         return 1;
