@@ -2,19 +2,19 @@
 
 ## Runtime model
 
-One native VitaSDK process owns the application lifecycle and rendering. An embedded LuaJIT VM implements screens, navigation, localization and presentation. Native C modules expose a narrow, versioned bridge for system services.
+One native VitaSDK process owns the application lifecycle, input and rendering. An embedded LuaJIT 2.1 VM implements screens, navigation, localization and presentation. Native C modules expose a narrow, versioned bridge for system services.
 
 ```
 Vita OS / VitaSDK
   └── ChatGPT Vita native executable
-      ├── UI host (vita2d / input / lifecycle)
-      ├── Embedded LuaJIT VM
+      ├── UI host (libvita2d / input / lifecycle)
+      ├── Embedded LuaJIT 2.1 VM
       │   ├── screens/
       │   ├── components/
       │   ├── services/
       │   └── localization/
       ├── Native bridge (versioned API)
-      ├── Network worker
+      ├── Network worker (libcurl + Mbed TLS candidate)
       ├── OpenAI API adapter
       ├── Local storage
       └── Notification adapter
