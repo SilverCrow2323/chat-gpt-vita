@@ -28,12 +28,14 @@ Legend: [ ] not started · [~] in progress · [x] verified complete
 - [x] Add loopback callback query parsing and reject duplicate security-sensitive parameters.
 - [x] Add OAuth state comparison and exact plan-usage scope detection.
 - [x] Add host-side protocol tests to CI.
-- [ ] Generate and persist a stable per-installation `ext_agent_host_id`.
-- [ ] Generate cryptographically secure state, nonce and PKCE verifier/challenge.
+- [x] Generate a UUIDv4 host ID and persist/reuse it under `ux0:data/ChatGPTVita/host_id.txt`.
+- [x] Generate state, nonce, PKCE verifier and S256 challenge using the Vita system CSPRNG and Mbed TLS.
 - [ ] Start the documented loopback listener and launch the official system browser.
-- [ ] Exchange the authorization code using PKCE and the exact callback URI.
+- [x] Build and test the form-encoded authorization-code exchange body with exact callback URI and resource.
+- [ ] Send the token exchange over verified HTTPS.
 - [ ] Validate ID-token signature/JWKS, issuer, audience, expiry and nonce.
-- [ ] Handle declined consent and verify `chatgpt.tokens.use.direct` before inference.
+- [x] Validate callback errors, registration binding and exact plan-usage scope presence in the protocol core.
+- [ ] Parse token responses and enforce granted scope before inference.
 - [ ] Store, refresh and revoke credentials safely in native code.
 - [ ] Verify complete sign-in with a real account on physical Vita hardware.
 
