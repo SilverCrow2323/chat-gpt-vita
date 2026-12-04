@@ -11,6 +11,7 @@
 #include "../native/ui/ime.h"
 #include "../native/auth/siwc.h"
 #include "../native/auth/siwc_flow.h"
+#include "../native/chat/responses.h"
 #include <lua.h>
 #include <lauxlib.h>
 #include <lualib.h>
@@ -19,6 +20,7 @@ static lua_State *g_lua;
 static vita2d_pgf *g_font;
 static char g_host_id[SIWC_HOST_ID_LENGTH + 1];
 static char g_action_status[256];
+static char g_stream_text[CHAT_RESPONSE_TEXT_MAX];
 static int session_ready(void) {
     char access_token[4096];
     int ok = siwc_credentials_get_access_token(access_token, sizeof(access_token)) == 0;
@@ -62,12 +64,77 @@ static int l_vita_text(lua_State *L) {
     vita2d_pgf_draw_text(g_font,(int)x,(int)y,color,scale,value);
     return 0;
 }
+
+static void draw_streaming_overlay(void) {
+    const char *p = g_stream_text;
+    size_t length = strlen(g_stream_text);
+    if (length > 620) {
+        p += length - 620;
+        while (((unsigned char)*p & 0xC0) == 0x80) ++p;
+    }
+    vita2d_start_drawing();
+    vita2d_clear_screen();
+    vita2d_draw_rectangle(0, 0, 960, 544, RGBA8(12,16,25,255));
+    vita2d_draw_rectangle(250, 0, 710, 544, RGBA8(25,31,43,255));
+    vita2d_draw_rectangle(292, 120, 628, 370, RGBA8(37,33,26,255));
+    vita2d_pgf_draw_text(g_font, 320, 86, RGBA8(244,242,238,255), 1.0f, "ChatGPT is responding");
+    vita2d_pgf_draw_text(g_font, 320, 150, RGBA8(91,164,224,255), 0.72f, "Live response stream");
+    int y = 188;
+    while (*p && y < 448) {
+        char line[128];
+        size_t n = 0, last_space = 0;
+        while (p[n] && p[n] != '\n' && n < 82) {
+            if (p[n] == ' ') last_space = n;
+            ++n;
+        }
+        if (p[n] && p[n] != '\n' && last_space > 24) n = last_space;
+        while (n > 1 && (((unsigned char)p[n] & 0xC0) == 0x80)) --n;
+        if (n == 0) break;
+        memcpy(line, p, n);
+        line[n] = '\0';
+        vita2d_pgf_draw_text(g_font, 320, y, RGBA8(244,242,238,255), 0.64f, line);
+        p += n;
+        while (*p == ' ' || *p == '\n') ++p;
+        y += 24;
+    }
+    vita2d_pgf_draw_text(g_font, 320, 470, RGBA8(178,170,160,255), 0.62f, "Please wait - keep ChatGPT Vita open");
+    vita2d_end_drawing();
+    vita2d_swap_buffers();
+}
+
+static int on_chat_delta(const char *delta, size_t length, void *userdata) {
+    (void)userdata;
+    size_t used = strlen(g_stream_text);
+    if (used + length >= sizeof(g_stream_text)) return -1;
+    memcpy(g_stream_text + used, delta, length);
+    g_stream_text[used + length] = '\0';
+    draw_streaming_overlay();
+    return 0;
+}
+
+static int l_vita_send_message(lua_State *L) {
+    const char *prompt = luaL_checkstring(L, 1);
+    chat_response_t response;
+    memset(g_stream_text, 0, sizeof(g_stream_text));
+    int rc = chat_send_prompt(prompt, &response, on_chat_delta, NULL);
+    if (rc == 0) {
+        lua_pushlstring(L, response.text, response.text_length);
+        memset(&response, 0, sizeof(response));
+        return 1;
+    }
+    lua_pushnil(L);
+    lua_pushstring(L, response.error[0] ? response.error : "ChatGPT request failed");
+    memset(&response, 0, sizeof(response));
+    return 2;
+}
+
 static void register_vita_api(lua_State *L) {
     lua_newtable(L);
     lua_pushcfunction(L,l_vita_rect); lua_setfield(L,-2,"rect");
     lua_pushcfunction(L,l_vita_input); lua_setfield(L,-2,"input");
     lua_pushcfunction(L,l_vita_sign_in); lua_setfield(L,-2,"sign_in");
     lua_pushcfunction(L,l_vita_authenticated); lua_setfield(L,-2,"authenticated");
+    lua_pushcfunction(L,l_vita_send_message); lua_setfield(L,-2,"send_message");
     lua_pushcfunction(L,l_vita_text); lua_setfield(L,-2,"text");
     lua_setglobal(L,"vita");
 }
