@@ -18,6 +18,8 @@ jobs:
           cc -std=c11 -Wall -Wextra -Werror -pedantic tests/test_siwc.c native/auth/siwc.c -o /tmp/test_siwc
           /tmp/test_siwc
           cc -std=c11 -Wall -Wextra -Werror -pedantic tests/test_siwc_crypto.c native/auth/siwc_crypto.c -lcrypto -o /tmp/test_siwc_crypto
+          cc -std=c11 -Wall -Wextra -Werror -pedantic tests/test_siwc_storage.c native/auth/siwc_storage.c native/auth/siwc_crypto.c -lcrypto -o /tmp/test_siwc_storage
+          /tmp/test_siwc_storage
           /tmp/test_siwc_crypto
       - name: Build with pinned VitaSDK container
         run: |
