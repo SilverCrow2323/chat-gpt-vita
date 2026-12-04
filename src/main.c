@@ -19,6 +19,12 @@ static lua_State *g_lua;
 static vita2d_pgf *g_font;
 static char g_host_id[SIWC_HOST_ID_LENGTH + 1];
 static char g_action_status[256];
+static int session_ready(void) {
+    char access_token[4096];
+    int ok = siwc_credentials_get_access_token(access_token, sizeof(access_token)) == 0;
+    memset(access_token, 0, sizeof(access_token));
+    return ok;
+}
 
 static int l_vita_rect(lua_State *L) {
     float x=(float)luaL_checknumber(L,1), y=(float)luaL_checknumber(L,2);
@@ -39,13 +45,13 @@ static int l_vita_input(lua_State *L) {
 }
 static int l_vita_sign_in(lua_State *L) {
     if (!g_host_id[0]) lua_pushstring(L, "Installation identity is unavailable - check ux0 storage");
-    else if (siwc_credentials_is_authenticated()) lua_pushstring(L, "ChatGPT account is already connected");
+    else if (session_ready()) lua_pushstring(L, "ChatGPT account is already connected");
     else if (siwc_flow_start(g_host_id) == 0) lua_pushstring(L, "Opening official ChatGPT sign-in. Return to this app after login.");
     else lua_pushstring(L, "Could not start sign-in. Check Wi-Fi and ux0 storage.");
     return 1;
 }
 static int l_vita_authenticated(lua_State *L) {
-    lua_pushboolean(L, siwc_credentials_is_authenticated());
+    lua_pushboolean(L, session_ready());
     return 1;
 }
 static int l_vita_text(lua_State *L) {
