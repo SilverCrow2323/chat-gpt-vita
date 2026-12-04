@@ -14,7 +14,7 @@ find_library(LUAJIT_LIBRARY NAMES luajit-5.1 luajit PATHS "$ENV{VITASDK}/arm-vit
 add_executable(${PROJECT_NAME}.elf src/main.c src/dlfcn_stub.c)
 target_include_directories(${PROJECT_NAME}.elf PRIVATE ${LUAJIT_INCLUDE_DIR})
 target_compile_options(${PROJECT_NAME}.elf PRIVATE -Wall -Wextra -Wpedantic -O2)
-target_link_libraries(${PROJECT_NAME}.elf vita2d ${LUAJIT_LIBRARY} m SceCtrl_stub SceDisplay_stub SceGxm_stub SceSysmem_stub SceLibPgf_stub SceLibKernel_stub SceKernelThreadMgr_stub SceSysmodule_stub ScePower_stub)
+target_link_libraries(${PROJECT_NAME}.elf vita2d ${LUAJIT_LIBRARY} m SceCtrl_stub SceDisplay_stub SceGxm_stub SceSysmem_stub ScePgf_stub SceLibKernel_stub SceKernelThreadMgr_stub SceSysmodule_stub ScePower_stub)
 vita_create_self(${PROJECT_NAME}.self ${PROJECT_NAME}.elf)
 vita_create_vpk(${PROJECT_NAME}.vpk ${VITA_TITLEID} ${PROJECT_NAME}.self
     VERSION ${VITA_VERSION}
