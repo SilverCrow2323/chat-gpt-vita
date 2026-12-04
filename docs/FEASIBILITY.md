@@ -6,7 +6,7 @@ Target: PS Vita 1000 OLED, 3.65 Ensō, VitaSDK
 
 ## Executive result
 
-The native homebrew application shell is feasible in principle. VitaSDK supplies the C toolchain, system APIs, CMake integration and VPK packaging. Vita-specific LuaJIT runtimes exist and demonstrate graphics, fonts and native integrations. Direct HTTPS is possible through Vita networking APIs or a compatible native transport, but certificate validation and current TLS compatibility must be proven on target hardware.
+The native homebrew application shell is feasible in principle. VitaSDK provides the C toolchain, system APIs, CMake integration and VPK packaging. The current supported VitaSDK 2026.08 package channel explicitly includes LuaJIT 2.1.0, Mbed TLS 3.6.5, libcurl-mbedtls, libvita2d and Jansson. This gives us a practical embedded-Lua and HTTPS dependency baseline. Actual compilation and target-device tests remain outstanding.
 
 The largest product blocker is not rendering: it is the requested ChatGPT-account authentication model. OpenAI's current public "Sign in with ChatGPT" material describes identity sign-in for participating applications and separately authorized plan usage. It does not establish a general-purpose OAuth/PKCE flow for an arbitrary Vita homebrew client to obtain API access. ChatGPT and API billing are separate. The supported API integration is therefore the realistic target, subject to safe credential handling.
 
@@ -14,24 +14,25 @@ The largest product blocker is not rendering: it is the requested ChatGPT-accoun
 
 - Public repository exists and is writable by the connected GitHub account.
 - Default branch: main.
-- Repository size: 0; GitHub reports the repository as empty.
+- Repository size: 0; GitHub reported the repository as empty at audit time.
 - No source, assets, commits, build scripts, tags, VPK or release artifacts were present at audit time.
+- Initial documentation has since been committed to main.
 
 ## Findings
 
 ### VitaSDK and packaging — feasible
 
-VitaSDK documents a Linux toolchain, CMake integration, SELF generation and VPK packaging. It is the correct native foundation. Workstation installation is not yet verified.
+VitaSDK documents a Linux toolchain, CMake integration, SELF generation and VPK packaging. Its 2026.08 release channel provides reproducible package snapshots. The actual developer workstation installation has not been inspected.
 
-### Lua frontend — feasible with an embedded runtime
+### Lua frontend — feasible; dependency identified
 
-Lua Player Plus Vita uses LuaJIT 2.1 with Lua 5.2 additions. LifeLua is another Vita LuaJIT implementation and advertises JSON, SQLite and socket features. Recommended direction: embed a pinned LuaJIT runtime in our own VitaSDK executable, adapting Vita-specific libraries only after license and build review. Do not make a separate interpreter VPK a dependency.
+VitaSDK's 2026.08 package catalogue includes `luajit 2.1.0-1`. The chosen direction is to embed this LuaJIT runtime in our own VitaSDK executable, expose a narrow native C bridge and own the application lifecycle/rendering. The Vita-specific Lua Player Plus and LifeLua projects are useful prior art, not runtime dependencies.
 
-LuaJIT is not Lua 5.4. The project will document the selected dialect and avoid claiming Lua 5.4 compatibility.
+This is LuaJIT 2.1 (Lua 5.1 language semantics with selected extensions), not Lua 5.4. The project will document the dialect and avoid claiming Lua 5.4 compatibility. Package availability is evidence of a maintained build candidate, not yet proof that the full app links or runs.
 
 ### Networking — feasible, high verification requirement
 
-VitaSDK exposes HTTP, sockets, network-control and SSL APIs. A maintained libcurl/Mbed TLS build may also be viable. The selected transport must verify certificate chains and hostnames. No production code may disable peer verification or silently accept invalid certificates. TLS 1.2/1.3 support on a stock 3.65 environment must be tested rather than assumed; compatibility helpers/plugins are not a mandatory dependency.
+VitaSDK exposes HTTP, sockets, network-control and SSL APIs. Its 2026.08 package catalogue includes Mbed TLS 3.6.5 and libcurl-mbedtls. Preferred candidate: pinned libcurl built against Mbed TLS, with strict peer and hostname verification. Sony networking APIs remain a fallback to investigate. No production code may disable certificate verification or silently accept invalid certificates. TLS compatibility and CA trust on a stock 3.65 Vita must be tested; compatibility helpers/plugins are not a mandatory dependency.
 
 ### OpenAI authentication — requested flow not established
 
@@ -52,16 +53,19 @@ External UTF-8 locale files and fallback are straightforward. Rendering CJK, Ara
 ## Decisions
 
 1. Native host: C + VitaSDK.
-2. UI: LuaJIT 2.1 embedded in the application, not an external interpreter.
-3. Network: HTTPS with strict TLS validation; transport selection pending a target-device test.
-4. Integration: official OpenAI API, not private ChatGPT web endpoints.
-5. Auth: no fake ChatGPT OAuth; API credential strategy must address client-side exposure.
-6. Notifications: foreground completion first; no background promise.
-7. No plugin is mandatory for the initial application.
+2. UI: embedded LuaJIT 2.1.0 from the VitaSDK 2026.08 package channel.
+3. Rendering: native Vita host (candidate libvita2d) with Lua-controlled screens.
+4. Network: libcurl-mbedtls 8.22.0 / Mbed TLS 3.6.5 candidate, strict TLS validation; target-device test pending.
+5. JSON: Jansson 2.15.1 candidate from VitaSDK.
+6. Integration: official OpenAI API, not private ChatGPT web endpoints.
+7. Auth: no fake ChatGPT OAuth; API credential strategy must address client-side exposure.
+8. Notifications: foreground completion first; no background promise.
+9. No plugin is mandatory for the initial application.
 
 ## Evidence and references
 
-- VitaSDK: https://vitasdk.org/
+- VitaSDK setup and release channel: https://vitasdk.org/
+- VitaSDK 2026.08 package catalogue: https://vitasdk.org/vitasdk-web/packages.html
 - VitaSDK networking APIs: https://docs.vitasdk.org/group__Net.html
 - Lua Player Plus Vita: https://github.com/Rinnegatamante/lpp-vita
 - LifeLua: https://github.com/HarommelRabbid/LifeLua
