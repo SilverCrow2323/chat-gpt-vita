@@ -32,9 +32,10 @@ Legend: [ ] not started · [~] in progress · [x] verified complete
 - [x] Add host-side protocol tests to CI.
 - [x] Generate a UUIDv4 host ID and persist/reuse it under `ux0:data/ChatGPTVita/host_id.txt`.
 - [x] Generate state, nonce, PKCE verifier and S256 challenge using the Vita system CSPRNG and Mbed TLS.
-- [ ] Start the documented loopback listener and launch the official system browser.
+- [x] Implement loopback-only callback listener, random high port and official system-browser launch orchestration (VitaSDK CI build passes).
+- [ ] Verify browser suspension/resume and callback delivery on physical Vita 3.65.
 - [x] Build and test the form-encoded authorization-code exchange body with exact callback URI and resource.
-- [x] Add native SceHttp HTTPS POST transport with initialized NetCtl/Net/SSL/HTTP stack and strict certificate/hostname/date/known-CA checks (VitaSDK CI build passes).
+- [x] Add native SceHttp HTTPS GET/POST transport with initialized NetCtl/Net/SSL/HTTP stack and strict certificate/hostname/date/known-CA checks (VitaSDK CI build passes).
 - [ ] Verify live TLS requests to OpenAI endpoints on physical Vita 3.65.
 - [ ] Send the token exchange over verified HTTPS.
 - [ ] Validate ID-token signature/JWKS, issuer, audience, expiry and nonce.
