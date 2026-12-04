@@ -219,6 +219,16 @@ int main(int argc,char *argv[]) {
                 status = "Lua frontend is unavailable";
             } else {
                 screen=selected+1;
+                if (screen == 1 && g_lua) {
+                    lua_getglobal(g_lua, "UI");
+                    if (lua_istable(g_lua, -1)) {
+                        lua_getfield(g_lua, -1, "new_chat");
+                        if (lua_isfunction(g_lua, -1)) {
+                            if (lua_pcall(g_lua, 0, 0, 0) != 0) lua_pop(g_lua, 1);
+                        } else lua_pop(g_lua, 1);
+                    }
+                    lua_pop(g_lua, 1);
+                }
                 if (screen==1) status="New chat - CROSS opens the Vita keyboard";
                 else if (screen==2) status="Conversation history - local drafts";
                 else status="Settings - account and language options";
