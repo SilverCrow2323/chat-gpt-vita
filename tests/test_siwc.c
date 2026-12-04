@@ -26,6 +26,7 @@ int main(void) {
     assert(!siwc_has_plan_usage_scope("openid profile email"));
     assert(siwc_parse_callback("?state=x&state=y&code=z", &cb) != 0);
     assert(!siwc_validate_state("expected", "attacker"));
+    assert(siwc_parse_callback("http://127.0.0.1:1455/auth/callback?code=abc%2B123&state=state-123&client_id=oaiapp_test&scope=openid+chatgpt.tokens.use.direct", &cb) == 0);
     char issued[SIWC_MAX_VALUE], form[8192];
     assert(siwc_validate_callback(&cb, "state-123", 1, NULL, issued, sizeof(issued)) == SIWC_CALLBACK_OK);
     assert(strcmp(issued, "oaiapp_test") == 0);
