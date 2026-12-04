@@ -49,10 +49,10 @@ static void draw_button_icon(float x, float y, const char *kind, uint32_t color,
         vita2d_draw_rectangle(a+4*s,b,4*s,12*s,color); vita2d_draw_rectangle(a,b+4*s,12*s,4*s,color);
         vita2d_draw_rectangle(a+5*s,b-2*s,2*s,3*s,color); vita2d_draw_rectangle(a+5*s,b+11*s,2*s,3*s,color);
         vita2d_draw_rectangle(a-2*s,b+5*s,3*s,2*s,color); vita2d_draw_rectangle(a+11*s,b+5*s,3*s,2*s,color);
-    } else if(!strcmp(kind,"l") || !strcmp(kind,"r")) {
-        vita2d_draw_rectangle(a,b,15*s,10*s,color);
-        vita2d_draw_rectangle(a+s,b+s,13*s,8*s,0xFF101A29);
-        vita2d_pgf_draw_text(g_font,a+4*s,b+8*s,0xFFFFFFFF,0.55f,kind);
+    } else if(!strcmp(kind,"select") || !strcmp(kind,"start")) {
+        vita2d_draw_rectangle(a,b,24*s,10*s,color);
+        vita2d_draw_rectangle(a+s,b+s,22*s,8*s,0xFF101A29);
+        vita2d_pgf_draw_text(g_font,a+3*s,b+8*s,0xFFFFFFFF,0.42f,!strcmp(kind,"select") ? "SEL" : "STA");
     }
 }
 static int l_vita_button(lua_State *L) {
