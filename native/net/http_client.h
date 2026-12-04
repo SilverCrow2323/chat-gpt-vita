@@ -5,6 +5,7 @@
  * Returns 0 on transport success, with HTTP status in http_status.
  * The response is always NUL-terminated when response_size is nonzero.
  */
+int vita_https_get(const char *url, char *response, size_t response_size, int *http_status);
 int vita_https_post(const char *url, const char *content_type,
                     const void *body, size_t body_size,
                     char *response, size_t response_size,
