@@ -76,9 +76,9 @@ int main(int argc,char *argv[]) {
         if (pressed&SCE_CTRL_UP) selected=(selected+2)%3;
         if (pressed&SCE_CTRL_DOWN) selected=(selected+1)%3;
         if (pressed&SCE_CTRL_CROSS) {
-            screen=selected;
-            if (screen==0) status="New chat - connect your ChatGPT account to begin";
-            else if (screen==1) status="Conversation history will be stored locally";
+            screen=selected+1;
+            if (screen==1) status="New chat - connect your ChatGPT account to begin";
+            else if (screen==2) status="Conversation history will be stored locally";
             else status="Settings - language and account controls are planned";
         }
         if (pressed&SCE_CTRL_CIRCLE) { screen=0; status="Frontend ready - account sign-in is not connected yet"; }
