@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
-static siwc_listener_t g_listener;
+static siwc_listener_t g_listener = { .server_socket = -1, .client_socket = -1, .thread_id = -1 };
 static siwc_flow_state_t g_state = SIWC_FLOW_IDLE;
 static char g_verifier[SIWC_PKCE_LENGTH + 1];
 static char g_challenge[SIWC_PKCE_LENGTH + 1];
@@ -120,5 +120,11 @@ int siwc_flow_take_code(char *code, size_t code_size,
     strcpy(redirect_uri, g_redirect_uri);
     memset(g_authorization_code, 0, sizeof(g_authorization_code));
     memset(g_verifier, 0, sizeof(g_verifier));
+    memset(g_challenge, 0, sizeof(g_challenge));
+    memset(g_state_token, 0, sizeof(g_state_token));
+    memset(g_nonce, 0, sizeof(g_nonce));
+    memset(g_issued_client_id, 0, sizeof(g_issued_client_id));
+    memset(g_redirect_uri, 0, sizeof(g_redirect_uri));
+    g_state = SIWC_FLOW_IDLE;
     return 0;
 }
