@@ -17,6 +17,7 @@
 static lua_State *g_lua;
 static vita2d_pgf *g_font;
 static char g_host_id[SIWC_HOST_ID_LENGTH + 1];
+static char g_action_status[256];
 
 static int l_vita_rect(lua_State *L) {
     float x=(float)luaL_checknumber(L,1), y=(float)luaL_checknumber(L,2);
@@ -95,10 +96,30 @@ int main(int argc,char *argv[]) {
         if (pressed&SCE_CTRL_UP) selected=(selected+2)%3;
         if (pressed&SCE_CTRL_DOWN) selected=(selected+1)%3;
         if (pressed&SCE_CTRL_CROSS) {
-            screen=selected+1;
-            if (screen==1) status="New chat - connect your ChatGPT account to begin";
-            else if (screen==2) status="Conversation history will be stored locally";
-            else status="Settings - language and account controls are planned";
+            if (screen == 1) {
+                lua_getglobal(g_lua, "UI");
+                if (lua_istable(g_lua, -1)) {
+                    lua_getfield(g_lua, -1, "action");
+                    if (lua_isfunction(g_lua, -1)) {
+                        lua_pushinteger(g_lua, screen);
+                        lua_pushinteger(g_lua, selected);
+                        if (lua_pcall(g_lua, 2, 1, 0) == 0) {
+                            const char *message = lua_tostring(g_lua, -1);
+                            snprintf(g_action_status, sizeof(g_action_status), "%s", message ? message : "Action completed");
+                        } else {
+                            snprintf(g_action_status, sizeof(g_action_status), "Frontend action failed");
+                        }
+                        lua_pop(g_lua, 1);
+                    } else { lua_pop(g_lua, 1); }
+                }
+                lua_pop(g_lua, 1);
+                status = g_action_status[0] ? g_action_status : "Compose a message with CROSS";
+            } else {
+                screen=selected+1;
+                if (screen==1) status="New chat - CROSS opens the Vita keyboard";
+                else if (screen==2) status="Conversation history - local drafts";
+                else status="Settings - account and language options";
+            }
         }
         if (pressed&SCE_CTRL_CIRCLE) { screen=0; status="Frontend ready - account sign-in is not connected yet"; }
         vita2d_start_drawing(); vita2d_clear_screen();
