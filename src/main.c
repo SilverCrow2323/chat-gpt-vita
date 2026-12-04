@@ -11,6 +11,7 @@
 #include <lualib.h>
 
 static lua_State *g_lua;
+static vita2d_pgf *g_font;
 
 static int l_vita_rect(lua_State *L) {
     float x=(float)luaL_checknumber(L,1), y=(float)luaL_checknumber(L,2);
@@ -24,7 +25,7 @@ static int l_vita_text(lua_State *L) {
     float scale=(float)luaL_checknumber(L,3);
     uint32_t color=(uint32_t)luaL_checkinteger(L,4);
     const char *value=luaL_checkstring(L,5);
-    vita2d_pgf_draw_text(x,y,color,scale,value);
+    vita2d_pgf_draw_text(g_font,(int)x,(int)y,color,scale,value);
     return 0;
 }
 static void register_vita_api(lua_State *L) {
@@ -44,7 +45,7 @@ static void draw_frontend(int screen,int selected,const char *status) {
     lua_pushstring(g_lua,status ? status : "");
     if (lua_pcall(g_lua,3,0,0)!=0) {
         const char *error=lua_tostring(g_lua,-1);
-        vita2d_pgf_draw_text(28.0f,510.0f,RGBA8(255,90,90,255),0.8f,error ? error : "Lua frontend error");
+        vita2d_pgf_draw_text(g_font,28,510,RGBA8(255,90,90,255),0.8f,error ? error : "Lua frontend error");
         lua_pop(g_lua,1);
     }
     lua_pop(g_lua,1);
@@ -54,7 +55,7 @@ int main(int argc,char *argv[]) {
     sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
     vita2d_init();
     vita2d_set_clear_color(RGBA8(12,16,25,255));
-    vita2d_pgf *font=vita2d_load_default_pgf();
+    g_font=vita2d_load_default_pgf();
     g_lua=luaL_newstate();
     if (g_lua) {
         luaL_openlibs(g_lua);
@@ -83,8 +84,7 @@ int main(int argc,char *argv[]) {
         }
         if (pressed&SCE_CTRL_CIRCLE) { screen=0; status="Frontend ready - account sign-in is not connected yet"; }
         vita2d_start_drawing(); vita2d_clear_screen();
-        if (font) draw_frontend(screen,selected,status);
-        else vita2d_pgf_draw_text(32.0f,64.0f,RGBA8(255,255,255,255),1.0f,"ChatGPT Vita - font initialization failed");
+        if (g_font) draw_frontend(screen,selected,status);
         vita2d_end_drawing(); vita2d_swap_buffers();
         sceKernelDelayThread(16000);
     }
