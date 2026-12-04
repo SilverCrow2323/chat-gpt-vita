@@ -110,7 +110,7 @@ int main(int argc,char *argv[]) {
         if (pressed&SCE_CTRL_UP) selected=(selected+2)%3;
         if (pressed&SCE_CTRL_DOWN) selected=(selected+1)%3;
         if (pressed&SCE_CTRL_CROSS) {
-            if (screen == 1 || screen == 3) {
+            if ((screen == 1 || screen == 3) && g_lua) {
                 lua_getglobal(g_lua, "UI");
                 if (lua_istable(g_lua, -1)) {
                     lua_getfield(g_lua, -1, "action");
@@ -128,6 +128,8 @@ int main(int argc,char *argv[]) {
                 }
                 lua_pop(g_lua, 1);
                 status = g_action_status[0] ? g_action_status : "Choose an action with CROSS";
+            } else if (screen == 1 || screen == 3) {
+                status = "Lua frontend is unavailable";
             } else {
                 screen=selected+1;
                 if (screen==1) status="New chat - CROSS opens the Vita keyboard";
