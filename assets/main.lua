@@ -99,7 +99,31 @@ function UI.new_chat()
 end
 
 function UI.action(screen,selected)
-    if screen == 3 then return vita.sign_in() end
+    if screen == 3 then
+        if selected == 0 then
+            local index = 1
+            for i,name in ipairs(languages) do if name == language then index = i end end
+            index = (index % #languages) + 1
+            language = languages[index]
+            save_setting("ux0:data/ChatGPTVita/language.txt", language)
+            return T("language_changed") .. language_names[language]
+        elseif selected == 1 then
+            if vita.authenticated() then
+                vita.sign_out()
+                return T("signed_out")
+            end
+            local result = vita.sign_in()
+            if string.find(result, "already") then return T("already_connected") end
+            if string.find(result, "Opening") then return T("signin_started") end
+            return T("signin_error")
+        elseif selected == 2 then
+            notifications_enabled = not notifications_enabled
+            vita.set_notifications(notifications_enabled)
+            save_setting("ux0:data/ChatGPTVita/notifications.txt", notifications_enabled and "1" or "0")
+            return T("notifications_changed") .. (notifications_enabled and T("enabled") or T("disabled"))
+        end
+        return T("settings_hint")
+    end
     if screen ~= 1 then return "No action available" end
     local prompt = vita.input(T("message_title"), latest_draft)
     if not prompt then return T("cancelled") end
