@@ -22,6 +22,7 @@ static vita2d_pgf *g_font;
 static char g_host_id[SIWC_HOST_ID_LENGTH + 1];
 static char g_action_status[256];
 static char g_stream_text[CHAT_RESPONSE_TEXT_MAX];
+static int g_notifications_enabled = 1;
 static int session_ready(void) {
     char access_token[4096];
     int ok = siwc_credentials_get_access_token(access_token, sizeof(access_token)) == 0;
@@ -51,6 +52,16 @@ static int l_vita_sign_in(lua_State *L) {
     else if (session_ready()) lua_pushstring(L, "ChatGPT account is already connected");
     else if (siwc_flow_start(g_host_id) == 0) lua_pushstring(L, "Opening official ChatGPT sign-in. Return to this app after login.");
     else lua_pushstring(L, "Could not start sign-in. Check Wi-Fi and ux0 storage.");
+    return 1;
+}
+static int l_vita_sign_out(lua_State *L) {
+    siwc_credentials_clear();
+    lua_pushstring(L, "Local session cleared. Server-side token revocation is not implemented.");
+    return 1;
+}
+static int l_vita_set_notifications(lua_State *L) {
+    g_notifications_enabled = lua_toboolean(L, 1) ? 1 : 0;
+    lua_pushboolean(L, g_notifications_enabled);
     return 1;
 }
 static int l_vita_authenticated(lua_State *L) {
@@ -133,7 +144,7 @@ static int l_vita_send_message(lua_State *L) {
     int rc = chat_send_prompt(combined, &response, on_chat_delta, NULL);
     memset(combined, 0, sizeof(combined));
     if (rc == 0) {
-        vita_notify_send("ChatGPT Vita: response completed");
+        if (g_notifications_enabled) vita_notify_send("ChatGPT Vita: response completed");
         lua_pushlstring(L, response.text, response.text_length);
         memset(&response, 0, sizeof(response));
         return 1;
@@ -149,6 +160,8 @@ static void register_vita_api(lua_State *L) {
     lua_pushcfunction(L,l_vita_rect); lua_setfield(L,-2,"rect");
     lua_pushcfunction(L,l_vita_input); lua_setfield(L,-2,"input");
     lua_pushcfunction(L,l_vita_sign_in); lua_setfield(L,-2,"sign_in");
+    lua_pushcfunction(L,l_vita_sign_out); lua_setfield(L,-2,"sign_out");
+    lua_pushcfunction(L,l_vita_set_notifications); lua_setfield(L,-2,"set_notifications");
     lua_pushcfunction(L,l_vita_authenticated); lua_setfield(L,-2,"authenticated");
     lua_pushcfunction(L,l_vita_send_message); lua_setfield(L,-2,"send_message");
     lua_pushcfunction(L,l_vita_text); lua_setfield(L,-2,"text");
