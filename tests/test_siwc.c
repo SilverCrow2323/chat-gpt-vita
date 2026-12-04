@@ -26,6 +26,16 @@ int main(void) {
     assert(!siwc_has_plan_usage_scope("openid profile email"));
     assert(siwc_parse_callback("?state=x&state=y&code=z", &cb) != 0);
     assert(!siwc_validate_state("expected", "attacker"));
+    char issued[SIWC_MAX_VALUE], form[8192];
+    assert(siwc_validate_callback(&cb, "state-123", 1, NULL, issued, sizeof(issued)) == SIWC_CALLBACK_OK);
+    assert(strcmp(issued, "oaiapp_test") == 0);
+    assert(siwc_validate_callback(&cb, "wrong-state", 1, NULL, issued, sizeof(issued)) == SIWC_CALLBACK_INVALID);
+    assert(siwc_validate_callback(&cb, "state-123", 0, "oaiapp_test", issued, sizeof(issued)) == SIWC_CALLBACK_OK);
+    assert(siwc_build_token_form(form, sizeof(form), "oaiapp_test", "abc+123", "verifier_123", "http://127.0.0.1:1455/auth/callback") > 0);
+    assert(strstr(form, "grant_type=authorization_code"));
+    assert(strstr(form, "code=abc%2B123"));
+    assert(strstr(form, "code_verifier=verifier_123"));
+    assert(strstr(form, "resource=https://api.openai.com/v1"));
     p.redirect_uri = "http://localhost:1455/auth/callback";
     assert(siwc_build_authorize_url(url, sizeof(url), &p) != 0);
     puts("SIWC protocol core tests passed");
