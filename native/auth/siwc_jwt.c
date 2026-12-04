@@ -99,7 +99,6 @@ int siwc_validate_id_token_documents(const char *jwt, const char *expected_nonce
     char alg[16], kid[256], issuer[128], nonce[256], subject[512], audience[256];
     char jwks_uri[512], azp[256];
     unsigned char signature[512], modulus[512], exponent[8], digest[32];
-    unsigned char nbuf[512], ebuf[8];
     size_t sig_len = 0, n_len = 0, e_len = 0;
     json_token_t header_tokens[64], claims_tokens[JWT_TOKEN_CAP];
     json_token_t discovery_tokens[128], jwks_tokens[JWT_TOKEN_CAP];
@@ -111,7 +110,6 @@ int siwc_validate_id_token_documents(const char *jwt, const char *expected_nonce
     mbedtls_pk_context pk;
     mbedtls_mpi N, E;
     int pk_ready = 0, rc = -1;
-    (void)audience;
 
     if (!jwt || !expected_nonce || !client_id || !discovery_json || !jwks_json) return -1;
     dot1 = strchr(jwt, '.');
@@ -158,7 +156,11 @@ int siwc_validate_id_token_documents(const char *jwt, const char *expected_nonce
         !aud_matches(claims_json, claims_tokens, claims_count, 0, client_id, &aud_count)) goto cleanup;
     int azp_index = json_object_get(claims_json, claims_tokens, claims_count, 0, "azp");
     if (azp_index >= 0) {
-        if (tokens /* placeholder */) {}
+        if (claims_tokens[azp_index].type != JSON_TOKEN_STRING ||
+            json_token_copy_string(claims_json, &claims_tokens[azp_index], azp, sizeof(azp)) < 0 ||
+            strcmp(azp, client_id) != 0) goto cleanup;
+    } else if (aud_count > 1) {
+        goto cleanup;
     }
     int exp_index = json_object_get(claims_json, claims_tokens, claims_count, 0, "exp");
     if (exp_index < 0 || json_token_to_int64(claims_json, &claims_tokens[exp_index], &exp) != 0) goto cleanup;
@@ -181,15 +183,11 @@ int siwc_validate_id_token_documents(const char *jwt, const char *expected_nonce
     if (mbedtls_rsa_get_len(mbedtls_pk_rsa(pk)) != sig_len) goto cleanup;
     size_t signed_len = (size_t)(dot2 - jwt);
     if (signed_len > JWT_PART_MAX * 2) goto cleanup;
-    char signed_data[JWT_PART_MAX * 2];
-    memcpy(signed_data, jwt, signed_len);
-    mbedtls_sha256((const unsigned char *)signed_data, signed_len, digest, 0);
+    mbedtls_sha256((const unsigned char *)jwt, signed_len, digest, 0);
     if (mbedtls_pk_verify(&pk, MBEDTLS_MD_SHA256, digest, sizeof(digest),
                           signature, sig_len) != 0) {
-        memset(signed_data, 0, sizeof(signed_data));
         goto cleanup;
     }
-    memset(signed_data, 0, sizeof(signed_data));
     rc = 0;
 
 cleanup:
@@ -204,8 +202,6 @@ cleanup:
     memset(modulus, 0, sizeof(modulus));
     memset(exponent, 0, sizeof(exponent));
     memset(digest, 0, sizeof(digest));
-    memset(nbuf, 0, sizeof(nbuf));
-    memset(ebuf, 0, sizeof(ebuf));
     return rc;
 }
 
