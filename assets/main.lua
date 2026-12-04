@@ -13,6 +13,8 @@ if history_file then
     history_file:seek("set", math.max(0, size - 1200))
     history_preview = history_file:read("*a") or ""
     history_file:close()
+    local first_record = history_preview:find("USER\n", 1, true)
+    if first_record then history_preview = string.sub(history_preview, first_record) end
 end
 
 local function draw_wrapped(x,y,content,color,max_lines)
@@ -58,7 +60,7 @@ function UI.action(screen,selected)
     local prompt = vita.input("Message ChatGPT", latest_draft)
     if not prompt then return "Message composition cancelled" end
     if prompt == "" then return "Empty message not sent" end
-    local answer, err = vita.send_message(prompt)
+    local answer, err = vita.send_message(prompt, history_preview)
     if not answer then
         local draft = io.open("ux0:data/ChatGPTVita/drafts.txt", "ab")
         if draft then
