@@ -18,7 +18,7 @@ static int g_http_ready;
 static int load_module(SceSysmoduleModuleId id) {
     int rc = sceSysmoduleLoadModule(id);
     /* A module already loaded by the system is not a fatal condition. */
-    if (rc == 0 || rc == 0x800F0013) return 0;
+    if (rc == SCE_SYSMODULE_LOADED) return 0;
     return rc;
 }
 
