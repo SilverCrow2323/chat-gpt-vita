@@ -53,6 +53,8 @@ static int http_start(void) {
     return 0;
 }
 
+int vita_https_init(void) { return http_start(); }
+
 static int https_request(int method, const char *url, const char *content_type,
                          const void *body, size_t body_size,
                          char *response, size_t response_size,
