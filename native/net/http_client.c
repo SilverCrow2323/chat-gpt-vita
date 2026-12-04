@@ -21,6 +21,7 @@ static int http_start(void) {
     if (g_http_ready) return 0;
     if ((rc = load_module(SCE_SYSMODULE_NET)) < 0) return rc;
     if ((rc = load_module(SCE_SYSMODULE_HTTP)) < 0) return rc;
+    if ((rc = load_module(SCE_SYSMODULE_SSL)) < 0) return rc;
     if ((rc = load_module(SCE_SYSMODULE_HTTPS)) < 0) return rc;
     rc = sceHttpInit(HTTP_POOL_SIZE);
     if (rc < 0 && rc != SCE_HTTP_ERROR_ALREADY_INITED) return rc;
