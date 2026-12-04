@@ -11,10 +11,10 @@ find_path(LUAJIT_INCLUDE_DIR lua.h
     PATHS "$ENV{VITASDK}/arm-vita-eabi/include/luajit-2.1" "$ENV{VITASDK}/arm-vita-eabi/include"
     REQUIRED)
 find_library(LUAJIT_LIBRARY NAMES luajit-5.1 luajit PATHS "$ENV{VITASDK}/arm-vita-eabi/lib" REQUIRED)
-add_executable(${PROJECT_NAME}.elf src/main.c)
+add_executable(${PROJECT_NAME}.elf src/main.c src/dlfcn_stub.c)
 target_include_directories(${PROJECT_NAME}.elf PRIVATE ${LUAJIT_INCLUDE_DIR})
 target_compile_options(${PROJECT_NAME}.elf PRIVATE -Wall -Wextra -Wpedantic -O2)
-target_link_libraries(${PROJECT_NAME}.elf vita2d ${LUAJIT_LIBRARY} SceCtrl_stub SceDisplay_stub SceSysmodule_stub ScePower_stub)
+target_link_libraries(${PROJECT_NAME}.elf vita2d ${LUAJIT_LIBRARY} m SceCtrl_stub SceDisplay_stub SceSysmodule_stub ScePower_stub)
 vita_create_self(${PROJECT_NAME}.self ${PROJECT_NAME}.elf)
 vita_create_vpk(${PROJECT_NAME}.vpk ${VITA_TITLEID} ${PROJECT_NAME}.self
     VERSION ${VITA_VERSION}
