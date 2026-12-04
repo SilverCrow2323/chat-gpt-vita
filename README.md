@@ -2,7 +2,7 @@
 
 A native PlayStation Vita homebrew client for OpenAI services. Target: PS Vita 1000 OLED, firmware 3.65 Ensō, built with VitaSDK.
 
-> **Status: feasibility / repository bootstrap.** Initial engineering documentation is present. No application binary, sign-in flow, network request, or VPK has yet been built or device-tested.
+> **Status: native shell implemented; CI build pending.** A VitaSDK CMake project, native vita2d runtime, LuaJIT-rendered interface, controller navigation, and automated VPK packaging workflow are now in the repository. This shell is not yet a functional ChatGPT client: account sign-in, networking, streaming, local history, and notifications remain unimplemented and no build has yet been verified on hardware.
 
 ## Product direction
 
@@ -10,7 +10,7 @@ ChatGPT Vita is a native Vita interface with the familiar ChatGPT sign-in experi
 
 This is not a wrapper around the ChatGPT website and does not provide access to the user's existing ChatGPT web conversations or memory. It is a native chat client powered by the supported Responses API and the user's separately authorized plan usage.
 
-## Integration and constraints
+## Current implementation\n\n- Native C entry point and vita2d drawing bridge.\n- LuaJIT owns the initial screen layout and visual rendering.\n- D-pad navigation between New Chat, History, and Settings; Cross opens a section; Circle returns; Select+Start exits.\n- CMake/VitaSDK VPK packaging and GitHub Actions artifact build.\n\n## Integration and constraints
 
 - Follow OpenAI's **Sign in with ChatGPT — open-source client** registration and OAuth/PKCE flow.
 - Generate and persist a stable per-device `ext_agent_host_id`.
