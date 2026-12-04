@@ -25,14 +25,18 @@ int siwc_parse_token_response(const char *json, size_t length, siwc_token_respon
     if (count < 1 || tokens[root].type != JSON_TOKEN_OBJECT) goto fail;
     if (copy_field(json, tokens, count, root, "access_token",
                    out->access_token, sizeof(out->access_token)) != 0 ||
-        copy_field(json, tokens, count, root, "refresh_token",
-                   out->refresh_token, sizeof(out->refresh_token)) != 0 ||
         copy_field(json, tokens, count, root, "id_token",
                    out->id_token, sizeof(out->id_token)) != 0 ||
         copy_field(json, tokens, count, root, "token_type",
                    out->token_type, sizeof(out->token_type)) != 0 ||
         copy_field(json, tokens, count, root, "scope",
                    out->scope, sizeof(out->scope)) != 0) goto fail;
+    int refresh_index = json_object_get(json, tokens, count, root, "refresh_token");
+    if (refresh_index >= 0) {
+        if (tokens[refresh_index].type != JSON_TOKEN_STRING ||
+            json_token_copy_string(json, &tokens[refresh_index], out->refresh_token,
+                                   sizeof(out->refresh_token)) < 0) goto fail;
+    }
     if (strcasecmp(out->token_type, "Bearer") != 0 ||
         !siwc_has_plan_usage_scope(out->scope)) goto fail;
     expires = json_object_get(json, tokens, count, root, "expires_in");
