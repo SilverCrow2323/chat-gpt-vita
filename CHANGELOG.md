@@ -62,3 +62,11 @@
 - Added English, Italian, Spanish, French, German and Portuguese UI settings.
 - Added native Vita completion notifications and a persistent enable/disable setting; notifications are foreground-only.
 - Host tests, LuaJIT syntax validation, VitaSDK build and VPK integrity verification passed. Physical Vita 1000 / 3.65 Ensō testing remains outstanding.
+
+
+## 2026-12-04 — Authentication diagnostics and Vita UI contrast pass
+
+- Replaced the generic sign-in startup error with the failing initialization stage and Vita error code, including SceNet, SceNetCtl, SceSsl, SceHttp, strict TLS setup, loopback socket/bind/listen and browser launch.
+- Exposed token-exchange and callback validation failure stages in the UI instead of reporting a generic Wi-Fi/storage warning.
+- Reworked the frontend to a deeper navy/charcoal palette with bright cyan focus, high-contrast text and subtle text shadow.
+- Replaced the footer's text-only controller legend with native-drawn D-pad, Cross, Circle, Select and Start glyphs; removed misleading/nonfunctional button labels.
