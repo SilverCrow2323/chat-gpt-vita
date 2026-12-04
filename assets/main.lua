@@ -3,6 +3,7 @@ local C = {
     accent=0xFF5BA4E0, white=0xFFF4F2EE, muted=0xFFB2AAA0, green=0xFF7BC89B
 }
 UI={}
+local latest_draft = ""
 local function rect(x,y,w,h,c) vita.rect(x,y,w,h,c) end
 local function text(x,y,s,c,v) vita.text(x,y,s,c,v) end
 local function sidebar(selected)
@@ -19,6 +20,19 @@ local function sidebar(selected)
     rect(22,472,206,1,C.panel2)
     text(24,506,0.70,C.muted,"PS VITA  |  3.65 ENSO")
 end
+function UI.action(screen,selected)
+    if screen ~= 1 then return "No action available" end
+    local prompt = vita.input("Message ChatGPT", latest_draft)
+    if not prompt then return "Draft editing cancelled" end
+    if prompt == "" then return "Empty message not saved" end
+    local file = io.open("ux0:data/ChatGPTVita/drafts.txt", "ab")
+    if not file then return "Cannot save draft - check ux0 storage" end
+    file:write(os.date("!%Y-%m-%dT%H:%M:%SZ"), "\\n", prompt, "\\n\\n")
+    file:close()
+    latest_draft = prompt
+    return "Draft saved locally. Sign-in is required to send it."
+end
+
 function UI.draw(screen,selected,status)
     rect(0,0,960,544,C.bg); sidebar(selected)
     local headings={"Your conversations","New conversation","Conversation history","Settings"}
@@ -34,9 +48,15 @@ function UI.draw(screen,selected,status)
         text(326,342,0.78,C.muted,"Secure connection and streamed responses")
         text(326,368,0.78,C.muted,"Local conversation history")
     elseif screen==1 then
-        text(326,190,1.0,C.white,"New chat")
-        text(326,230,0.82,C.muted,"The composer will be enabled after account")
-        text(326,258,0.82,C.muted,"authorization and network integration.")
+        text(326,190,1.0,C.white,"Compose a message")
+        text(326,230,0.82,C.muted,"Press CROSS to open the native Vita keyboard.")
+        text(326,258,0.82,C.muted,"Your text can be saved locally as a draft.")
+        if latest_draft ~= "" then
+            text(326,314,0.76,C.accent,"LATEST DRAFT")
+            local preview = latest_draft
+            if #preview > 72 then preview = string.sub(preview,1,69) .. "..." end
+            text(326,344,0.72,C.white,preview)
+        end
     elseif screen==2 then
         text(326,190,1.0,C.white,"No conversations yet")
         text(326,230,0.82,C.muted,"Local history storage is not implemented yet.")
