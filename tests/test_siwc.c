@@ -37,6 +37,9 @@ int main(void) {
     assert(strstr(form, "code=abc%2B123"));
     assert(strstr(form, "code_verifier=verifier_123"));
     assert(strstr(form, "resource=https://api.openai.com/v1"));
+    assert(siwc_build_refresh_form(form, sizeof(form), "oaiapp_test", "refresh+token/123") > 0);
+    assert(strstr(form, "grant_type=refresh_token"));
+    assert(strstr(form, "refresh_token=refresh%2Btoken%2F123"));
     p.redirect_uri = "http://localhost:1455/auth/callback";
     assert(siwc_build_authorize_url(url, sizeof(url), &p) != 0);
     puts("SIWC protocol core tests passed");
