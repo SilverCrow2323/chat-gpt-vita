@@ -237,3 +237,18 @@ int siwc_build_token_form(char *out, size_t out_size,
     if (n < 0 || (size_t)n >= out_size) { out[0] = '\0'; return -1; }
     return n;
 }
+
+int siwc_build_refresh_form(char *out, size_t out_size,
+                            const char *client_id, const char *refresh_token) {
+    char enc_client[SIWC_MAX_VALUE * 3], enc_refresh[SIWC_MAX_VALUE * 3];
+    int n;
+    if (!out || !out_size || !client_id || !refresh_token ||
+        !client_id[0] || !refresh_token[0]) return -1;
+    if (url_encode(enc_client, sizeof(enc_client), client_id) ||
+        url_encode(enc_refresh, sizeof(enc_refresh), refresh_token)) return -1;
+    n = snprintf(out, out_size,
+        "grant_type=refresh_token&client_id=%s&refresh_token=%s&resource=%s",
+        enc_client, enc_refresh, SIWC_RESOURCE);
+    if (n < 0 || (size_t)n >= out_size) { out[0] = '\0'; return -1; }
+    return n;
+}
