@@ -187,3 +187,53 @@ int siwc_has_plan_usage_scope(const char *scope_list) {
     }
     return 0;
 }
+
+
+siwc_callback_result_t siwc_validate_callback(
+    const siwc_callback_t *cb, const char *expected_state,
+    int first_registration, const char *pending_client_id,
+    char *issued_client_id, size_t issued_client_id_size) {
+    const char *selected = NULL;
+    if (!cb || !expected_state || !issued_client_id || issued_client_id_size == 0)
+        return SIWC_CALLBACK_INVALID;
+    issued_client_id[0] = '\0';
+    if (!siwc_validate_state(expected_state, cb->state))
+        return SIWC_CALLBACK_INVALID;
+    if (cb->error[0]) return SIWC_CALLBACK_OAUTH_ERROR;
+    if (!cb->code[0]) return SIWC_CALLBACK_INVALID;
+    if (first_registration) {
+        if (!cb->client_id[0] || strncmp(cb->client_id, "oaiapp_", 7) != 0)
+            return SIWC_CALLBACK_INVALID;
+        selected = cb->client_id;
+    } else {
+        if (!pending_client_id || !pending_client_id[0]) return SIWC_CALLBACK_INVALID;
+        if (cb->client_id[0] && strcmp(cb->client_id, pending_client_id) != 0)
+            return SIWC_CALLBACK_INVALID;
+        selected = pending_client_id;
+    }
+    if (strlen(selected) >= issued_client_id_size) return SIWC_CALLBACK_INVALID;
+    memcpy(issued_client_id, selected, strlen(selected) + 1);
+    return SIWC_CALLBACK_OK;
+}
+
+int siwc_build_token_form(char *out, size_t out_size,
+                          const char *client_id, const char *code,
+                          const char *code_verifier, const char *redirect_uri) {
+    char enc_client[SIWC_MAX_VALUE * 3], enc_code[SIWC_MAX_VALUE * 3];
+    char enc_verifier[SIWC_MAX_VALUE * 3], enc_redirect[SIWC_MAX_VALUE * 3];
+    int n;
+    if (!out || !out_size || !client_id || !code || !code_verifier || !redirect_uri)
+        return -1;
+    if (!client_id[0] || !code[0] || !code_verifier[0] || !valid_loopback_redirect(redirect_uri))
+        return -1;
+    if (url_encode(enc_client, sizeof(enc_client), client_id) ||
+        url_encode(enc_code, sizeof(enc_code), code) ||
+        url_encode(enc_verifier, sizeof(enc_verifier), code_verifier) ||
+        url_encode(enc_redirect, sizeof(enc_redirect), redirect_uri))
+        return -1;
+    n = snprintf(out, out_size,
+        "grant_type=authorization_code&client_id=%s&code=%s&code_verifier=%s&redirect_uri=%s&resource=%s",
+        enc_client, enc_code, enc_verifier, enc_redirect, SIWC_RESOURCE);
+    if (n < 0 || (size_t)n >= out_size) { out[0] = '\0'; return -1; }
+    return n;
+}
