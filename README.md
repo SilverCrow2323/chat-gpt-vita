@@ -12,14 +12,15 @@ The repository contains a successfully built VitaSDK shell VPK and an initial, h
 - Basic D-pad / Cross / Circle navigation.
 - Native Vita software keyboard exposed to Lua, including UTF-8/UTF-16 input conversion.
 - Local message-draft saving under `ux0:data/ChatGPTVita/drafts.txt`.
-- Native SceHttp HTTPS POST transport with initialized Vita network/SSL stack and server-certificate, hostname, certificate-date and known-CA verification enabled; live endpoint compatibility is still pending.
+- Native SceHttp HTTPS GET/POST transport with initialized Vita network/SSL stack and server-certificate, hostname, certificate-date and known-CA verification enabled; live endpoint compatibility is still pending.
+- Loopback-only OAuth callback listener, random high port, strict callback path parsing and system-browser launch orchestration in native code (not yet verified on a physical Vita).
 - SIWC authorization URL construction using the documented open-source client parameters.
 - Vita CSPRNG-backed state, nonce, PKCE verifier/S256 challenge and UUIDv4 installation host ID.
 - Persistent installation host ID stored under `ux0:data/ChatGPTVita/host_id.txt`.
 - Strict loopback callback parsing, duplicate security-parameter rejection, state/registration binding and form-encoded token-exchange body.
 - Exact plan-usage scope detection and host-side protocol/crypto/storage tests in GitHub Actions.
 
-**Not yet implemented or verified:** browser launch and loopback listener on Vita 3.65, TLS/JWKS ID-token validation, token exchange/refresh/revocation, protected credential storage, Responses API transport, SSE streaming, persistent conversation history (only drafts are saved), localization controls and completion notifications. No complete login has been tested on physical Vita hardware.
+**Not yet implemented or verified:** physical Vita browser/callback verification, TLS/JWKS ID-token validation, token exchange/refresh/revocation, protected credential storage, Responses API transport, SSE streaming, persistent conversation history (only drafts are saved), localization controls and completion notifications. The OAuth flow backend is not yet wired to a user-facing sign-in control. No complete login has been tested on physical Vita hardware.
 
 ## Sign in with ChatGPT
 
