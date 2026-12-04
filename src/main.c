@@ -6,12 +6,15 @@
 #include <psp2/kernel/threadmgr.h>
 #include <psp2/kernel/clib.h>
 #include <vita2d.h>
+#include <psp2/io/stat.h>
+#include "../native/auth/siwc_storage.h"
 #include <lua.h>
 #include <lauxlib.h>
 #include <lualib.h>
 
 static lua_State *g_lua;
 static vita2d_pgf *g_font;
+static char g_host_id[SIWC_HOST_ID_LENGTH + 1];
 
 static int l_vita_rect(lua_State *L) {
     float x=(float)luaL_checknumber(L,1), y=(float)luaL_checknumber(L,2);
@@ -66,8 +69,10 @@ int main(int argc,char *argv[]) {
             lua_pop(g_lua,1);
         }
     }
+    (void)sceIoMkdir("ux0:data/ChatGPTVita", 0777);
+    int host_ready = siwc_load_or_create_host_id("ux0:data/ChatGPTVita/host_id.txt", g_host_id, sizeof(g_host_id)) == 0;
     int screen=0,selected=0;
-    const char *status="Frontend ready - account sign-in is not connected yet";
+    const char *status=host_ready ? "Installation identity ready - sign-in is not connected yet" : "Cannot save installation identity - check ux0 storage";
     uint32_t previous=0;
     for (;;) {
         SceCtrlData pad; memset(&pad,0,sizeof(pad));
