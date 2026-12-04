@@ -33,3 +33,12 @@
 - Enabled server certificate, hostname, certificate validity period and known-CA verification; automatic redirects are disabled.
 - Added bounded response reads and GET/POST entry points for the upcoming OIDC discovery, JWKS and token exchange layers.
 - The transport compiles in the pinned VitaSDK CI build. Live OpenAI endpoint and console TLS compatibility remain unverified; no authentication request is wired yet.
+
+
+## 2026-12-04 — SIWC loopback/browser flow
+
+- Added a native loopback-only callback listener bound to 127.0.0.1 on a random high port.
+- Added strict callback path parsing, OAuth callback query extraction and thread-safe listener state handoff.
+- Added SIWC orchestration for PKCE/state/nonce, dynamic client registration parameters and system-browser launch.
+- Added bounded HTTPS GET/POST transport and initialized Vita NetCtl/Net/SSL/HTTP modules in the documented order.
+- VitaSDK CI builds and VPK packaging pass. Physical Vita browser suspension/resume, live TLS, token exchange and ID-token/JWKS verification remain untested or unimplemented; the flow is not yet exposed as a sign-in UI action.
