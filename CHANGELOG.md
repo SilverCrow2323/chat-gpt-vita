@@ -24,3 +24,12 @@
 - Wired CROSS in the new-chat screen to the system keyboard.
 - Added append-only local draft storage at `ux0:data/ChatGPTVita/drafts.txt`.
 - This is a draft composer only; it does not send prompts or claim to implement conversation history.
+
+
+## 2026-12-04 — Vita HTTPS transport foundation
+
+- Added the native SceHttp transport with HTTPS-only URL enforcement.
+- Initialized NetCtl before Net, then SSL, HTTP and HTTPS modules with dedicated memory pools.
+- Enabled server certificate, hostname, certificate validity period and known-CA verification; automatic redirects are disabled.
+- Added bounded response reads and GET/POST entry points for the upcoming OIDC discovery, JWKS and token exchange layers.
+- The transport compiles in the pinned VitaSDK CI build. Live OpenAI endpoint and console TLS compatibility remain unverified; no authentication request is wired yet.
