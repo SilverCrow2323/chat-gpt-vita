@@ -53,7 +53,7 @@ static int l_vita_sign_in(lua_State *L) {
     return 1;
 }
 static int l_vita_authenticated(lua_State *L) {
-    lua_pushboolean(L, session_ready());
+    lua_pushboolean(L, siwc_credentials_is_authenticated());
     return 1;
 }
 static int l_vita_text(lua_State *L) {
