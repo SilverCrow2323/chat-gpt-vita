@@ -13,6 +13,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Run host-side SIWC protocol tests
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic tests/test_siwc.c native/auth/siwc.c -o /tmp/test_siwc
+          /tmp/test_siwc
       - name: Build with pinned VitaSDK container
         run: |
           docker run --rm \
