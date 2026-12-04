@@ -8,7 +8,16 @@ There is no build system or source code yet. This guide is a target workflow, no
 
 ## Prerequisites
 
-Install and configure VitaSDK using the official instructions at https://vitasdk.org/. Ensure `VITASDK` points to the SDK and `$VITASDK/bin` is on `PATH`. Required tools will include CMake, make, Git and the Vita cross compiler.
+Use the VitaSDK 2026.08 release channel for reproducible builds. Follow https://vitasdk.org/ and set `VITASDK` plus `$VITASDK/bin` in `PATH`.
+
+The current package catalogue lists these candidates:
+- `libvita2d` — native 2D rendering.
+- `luajit` — embedded LuaJIT runtime (2.1.0-1).
+- `curl-mbedtls` — HTTPS transport candidate.
+- `mbedtls` — TLS implementation (3.6.5-1).
+- `jansson` — JSON parser (2.15.1-1).
+
+Exact package resolution and linking will be confirmed by the first reproducible build. The developer workstation's existing SDK installation has not been inspected.
 
 ## Planned build interface
 
