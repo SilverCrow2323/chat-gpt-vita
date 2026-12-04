@@ -42,3 +42,13 @@
 - Added SIWC orchestration for PKCE/state/nonce, dynamic client registration parameters and system-browser launch.
 - Added bounded HTTPS GET/POST transport and initialized Vita NetCtl/Net/SSL/HTTP modules in the documented order.
 - VitaSDK CI builds and VPK packaging pass. Physical Vita browser suspension/resume, live TLS, token exchange and ID-token/JWKS verification remain untested or unimplemented; the flow is not yet exposed as a sign-in UI action.
+
+
+## 2026-12-04 — SIWC sign-in and token verification
+
+- Wired Settings to the official system-browser sign-in flow.
+- Added HTTPS authorization-code exchange and strict token-response parsing, including the required direct plan-usage scope.
+- Added RS256 ID-token verification against the official OIDC discovery document and JWKS, checking issuer, audience, expiry and nonce.
+- Added refresh-token grant handling and verification of rotated ID tokens.
+- Persisted only the non-secret issued client ID; access and refresh tokens remain in memory and are cleared on process exit.
+- Build/test status: pending latest CI run. Physical Vita browser, callback and live TLS behavior still require console testing.
