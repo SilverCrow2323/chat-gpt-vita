@@ -6,10 +6,14 @@ A native PlayStation Vita homebrew client for OpenAI services. Target: PS Vita 1
 
 ## Project goals
 
-- Vita-native interface with LuaJIT frontend and a native C/VitaSDK host.
+- Vita-native interface with embedded LuaJIT frontend and a native C/VitaSDK host.
 - Direct Vita Wi-Fi connectivity to supported OpenAI API endpoints.
 - Local conversation storage, streaming where supported, multilingual UI and completion notifications while the application is active.
 - Reproducible MX Linux + VitaSDK builds and an installable VPK.
+
+## Technical baseline
+
+The current VitaSDK 2026.08 package channel lists LuaJIT 2.1.0, Mbed TLS 3.6.5, libcurl-mbedtls, libvita2d and Jansson. These are promising pinned dependency candidates; they still require an actual project build and device validation. The selected runtime is LuaJIT 2.1 embedded in the native executable, not an external Lua-player dependency.
 
 ## Important account and security distinction
 
@@ -31,7 +35,7 @@ The tree will be expanded as verified implementation milestones land.
 
 ## Build status
 
-Not buildable yet. VitaSDK availability on the developer workstation has not been inspected, and the repository has no CMake project or source code. See [Build guide](docs/BUILD.md).
+Not buildable yet. The local MX Linux workstation has not been inspected, and the repository has no CMake project or source code. See [Build guide](docs/BUILD.md).
 
 ## Roadmap
 
