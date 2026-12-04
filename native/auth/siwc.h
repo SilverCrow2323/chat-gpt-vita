@@ -42,6 +42,21 @@ int siwc_build_authorize_url(char *out, size_t out_size,
 /* Parses the query from a full callback URL or a query string beginning with '?'. */
 int siwc_parse_callback(const char *callback, siwc_callback_t *out);
 
+typedef enum {
+    SIWC_CALLBACK_OK = 0,
+    SIWC_CALLBACK_OAUTH_ERROR = 1,
+    SIWC_CALLBACK_INVALID = -1
+} siwc_callback_result_t;
+
+siwc_callback_result_t siwc_validate_callback(
+    const siwc_callback_t *callback, const char *expected_state,
+    int first_registration, const char *pending_client_id,
+    char *issued_client_id, size_t issued_client_id_size);
+
+int siwc_build_token_form(char *out, size_t out_size,
+                          const char *client_id, const char *code,
+                          const char *code_verifier, const char *redirect_uri);
+
 /* Validate state using a constant-time comparison. */
 int siwc_validate_state(const char *expected, const char *received);
 
