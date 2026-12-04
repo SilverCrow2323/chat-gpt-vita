@@ -213,13 +213,13 @@ int siwc_flow_exchange(void) {
     if (siwc_parse_token_response(response, strlen(response), &token) != 0) goto cleanup;
     if (siwc_validate_id_token_online(token.id_token, nonce, client_id) != 0) goto cleanup;
 
+    time_t now = time(NULL);
+    if (now < 0) goto cleanup;
     siwc_credentials_clear();
     memcpy(g_access_token, token.access_token, strlen(token.access_token) + 1);
     memcpy(g_refresh_token, token.refresh_token, strlen(token.refresh_token) + 1);
     memcpy(g_session_client_id, client_id, strlen(client_id) + 1);
     siwc_store_client_id("ux0:data/ChatGPTVita/client_id.txt", client_id);
-    time_t now = time(NULL);
-    if (now < 0) goto cleanup;
     g_access_expires_at = now + (time_t)token.expires_in;
     rc = 0;
 
