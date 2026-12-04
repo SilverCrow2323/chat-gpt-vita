@@ -2,60 +2,75 @@
 
 ## Chosen integration
 
-Use OpenAI's documented **Sign in with ChatGPT for open-source clients** flow, including optional ChatGPT plan usage. This is the intended no-personal-API-key route for an eligible local open-source client.
-
-The user signs in with their existing ChatGPT account in the system browser. Google sign-in may be offered by OpenAI as part of its own login experience. ChatGPT plan usage is a separate permission that the user must explicitly approve.
+Use OpenAI's documented **Sign in with ChatGPT for open-source clients** flow, including optional ChatGPT plan usage. Eligible open-source clients can request authorization to use the user's ChatGPT plan for supported Responses API requests. This is not a website session and does not expose existing ChatGPT conversations or Memory.
 
 Official documentation:
-- https://developers.openai.com/siwc/quickstart
 - https://developers.openai.com/siwc/token-sharing-open-source
 - https://developers.openai.com/siwc/token-sharing-open-source/sign-in
-- https://developers.openai.com/siwc/token-sharing-open-source/accounts-and-sessions
+- https://developers.openai.com/siwc/token-sharing-open-source/token-reference
+- https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery
 
-## Important distinction
+## Implemented protocol core
 
-This flow authorizes eligible Responses API requests using the user's ChatGPT plan. It does **not**:
-- embed the ChatGPT website or reproduce its private web session;
-- grant access to the user's existing ChatGPT conversations or memory;
-- guarantee every ChatGPT feature, model or tool is available to this client;
-- bypass plan limits, eligibility, workspace policy or usage controls.
+The current native module is `native/auth/siwc.c` with public declarations in `native/auth/siwc.h`.
 
-ChatGPT Vita remains a native chat application with its own local conversation list and UI. The official sign-in page is used for authentication and consent.
+It currently provides:
+- Authorization URL construction for the documented authorization endpoint.
+- First-registration handling using `dynamic_agent_client` and `agent_name_hint`.
+- Returning-client support by accepting a previously issued client ID and optional same-account `id_token_hint` / `login_hint`.
+- Required loopback redirect shape: `http://127.0.0.1:<port>/auth/callback`.
+- Fixed identity + plan-usage scopes and Responses API resource.
+- Callback query parsing, percent decoding and rejection of duplicate recognized security-sensitive parameters.
+- Constant-time OAuth state comparison and exact `chatgpt.tokens.use.direct` scope detection.
 
-## Open-source client flow
+Host-side tests are in `tests/test_siwc.c` and run in CI before the VitaSDK package build.
 
-1. Generate and persist one stable opaque `ext_agent_host_id` for this Vita installation before first sign-in. A UUIDv4 URI (`urn:uuid:...`) is a documented supported option; a JWK thumbprint URI is preferred by the docs.
-2. Start a short-lived loopback callback listener using the exact documented callback behavior.
-3. Generate fresh cryptographically secure OAuth `state`, `nonce` and PKCE verifier/challenge for every attempt.
-4. Launch the system browser to the official OpenAI authorization and dynamic client-registration flow.
-5. The user signs in and separately consents to ChatGPT plan usage.
-6. Receive the authorization code, state and newly issued client ID (on first registration) on the loopback callback.
-7. Verify state, exchange the code with PKCE and the issued/saved client ID.
-8. Validate ID token signature against official JWKS, exact issuer, audience, expiry, nonce and other documented claims. Validate granted scopes and plan-usage permission.
-9. Store account metadata and credentials in native protected storage. Keep tokens out of Lua, logs and notification events.
-10. Use the access token only for documented eligible Responses API requests. Stream until `response.completed`.
+This module deliberately does not generate randomness or claim to perform cryptography. Callers must provide cryptographically secure state, nonce and PKCE challenge values. It is not yet connected to a live browser, callback listener or token endpoint.
 
-The exact authorization URL, query parameters, callback port/path, scopes, token fields, refresh behavior and error handling must be taken from the current official open-source sign-in pages and pinned in implementation notes. Do not copy the separate commercial website OAuth flow or invent endpoints.
+## Required first-registration parameters
 
-## Client and host identity
+The first authorization uses:
+- `client_id=dynamic_agent_client`
+- `agent_name_hint=ChatGPT Vita`
+- Stable per-installation `ext_agent_host_id`
+- `response_type=code`
+- `redirect_uri=http://127.0.0.1:<port>/auth/callback`
+- `scope=openid profile email offline_access resource.invoke chatgpt.tokens.use.direct`
+- `resource=https://api.openai.com/v1`
+- Fresh `state`, `nonce`, `code_challenge` and `code_challenge_method=S256`
 
-The OAuth registration's issued `client_id` is user/workspace-bound. The Vita installation is an agent host and must keep a stable opaque host ID. Do not use email, account ID or other personal data as the host ID. Reuse the saved client ID for later sign-ins for the same account/workspace; do not dynamically register on every launch.
+For subsequent authorization, use the saved issued `client_id`, not `dynamic_agent_client`; omit `agent_name_hint`. The issued ID belongs to the selected ChatGPT account/workspace. Keep it associated with the validated identity and never mix registrations.
 
-## Device constraints
+## Callback and token exchange
 
-The PS Vita needs to open the system browser and receive a loopback redirect. Before implementation is considered feasible, verify:
-- whether VitaSDK can launch the system browser with the required URL;
-- whether a loopback HTTP listener can bind and receive the browser redirect on the same device;
-- browser-to-app handoff behavior and timeout/cancel handling;
-- TLS, JWKS and token endpoint validation on firmware 3.65;
-- secure token storage and refresh on-device.
+Start the loopback listener before opening the browser. The callback must return to the exact URI used in the authorization request. For first registration, the callback must include the newly issued `client_id`; reject an incomplete registration. For a returning client, retain the pending issued client ID if the callback omits it, and reject a conflicting ID.
 
-If the system browser cannot reliably return to the loopback callback, investigate an explicitly documented supported redirect alternative. Never scrape browser cookies or intercept passwords.
+Validate the callback `state` before handling the authorization result. If the callback contains an OAuth error such as `access_denied`, stop the flow and do not exchange a code.
+
+Exchange the authorization code with a form-encoded `authorization_code` grant at `https://auth.openai.com/api/accounts/oauth/token`, including the issued client ID, code, PKCE verifier, exact redirect URI and resource. No client secret is used in this open-source public-client flow.
+
+## Validation and plan permission
+
+Validate the ID-token signature against OpenAI's published JWKS. Verify issuer, audience against the issued client ID, expiry and nonce. Associate the validated `sub` with the issued client ID. Do not treat email or `sub` as a workspace identifier.
+
+A valid identity token alone does not authorize inference. Check the token response's granted scopes for the exact `chatgpt.tokens.use.direct` scope. If it is absent or consent is declined, do not send a Responses API request through ChatGPT plan usage.
+
+## Device constraints and remaining work
+
+Not yet implemented or hardware-verified:
+- Secure random generation for state, nonce, PKCE verifier and host identity.
+- System browser launch and loopback listener on Vita firmware 3.65.
+- HTTPS/TLS, OIDC discovery and JWKS signature verification on Vita.
+- Token exchange, refresh-token rotation and revocation.
+- Protected credential storage and account separation.
+- End-to-end sign-in on a physical Vita 1000.
+
+If the system browser cannot reliably return to the loopback callback, investigate only an explicitly documented supported alternative. Never scrape cookies, intercept passwords or call private ChatGPT website endpoints.
+
+## Credential handling rules
+
+Never log authorization codes, access tokens, refresh tokens or ID tokens. Keep secrets in native code, not Lua or UI status text. Save each account/workspace registration separately. Replace the access token, expiry, granted scopes and rotating refresh token together after a successful refresh. Retain the stable host ID for the lifetime of the Vita installation.
 
 ## Fallback policy
 
-If OpenAI eligibility, registration or plan-usage consent is unavailable, show a clear explanation and retry/help path. Do not silently substitute an API key, unofficial web endpoint, or shared credential. An optional API-key mode would require a separate explicit product decision and risk disclosure; it is not the selected default.
-
-## Current status
-
-The integration is selected from current official documentation but is not implemented or device-tested. No sign-in or API request may be described as working until verified on real Vita hardware.
+If eligibility, registration or plan-usage consent is unavailable, explain the reason. Do not silently substitute a personal API key, unofficial web endpoint or shared credential. An optional API-key mode is not part of the selected default.
