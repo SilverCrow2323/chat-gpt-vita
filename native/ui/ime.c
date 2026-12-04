@@ -65,7 +65,7 @@ int vita_ime_input(char *out, size_t out_size, const char *title, const char *in
         app_util_ready = 1;
     }
     rc = sceSysmoduleLoadModule(SCE_SYSMODULE_IME);
-    if (rc < 0 && rc != 0x800F0013) return -1;
+    if (rc < 0) return -1;
     memset(title16, 0, sizeof(title16));
     memset(initial16, 0, sizeof(initial16));
     memset(result16, 0, sizeof(result16));
