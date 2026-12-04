@@ -2,7 +2,6 @@
 #include <string.h>
 #include <stdio.h>
 #include <limits.h>
-#include <stdio.h>
 #include <psp2/sysmodule.h>
 #include <psp2/net/http.h>
 #include <psp2/net/net.h>
