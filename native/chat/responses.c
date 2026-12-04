@@ -6,7 +6,7 @@
 #include <string.h>
 
 #define RESPONSES_URL "https://api.openai.com/v1/responses"
-#define RESPONSES_MODEL "gpt-6.1-sol"
+#define RESPONSES_MODEL "gpt-6.2-sol"
 #define REQUEST_BODY_MAX 8192
 #define SSE_LINE_MAX 16384
 
