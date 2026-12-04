@@ -15,3 +15,12 @@
 - Added the VitaSDK CMake target, native C runtime, LuaJIT UI bridge and initial Lua interface.
 - Added CI packaging and verified a successful VitaSDK VPK build (Title ID `CGVT00001`).
 - This remains an early client milestone, not a complete ChatGPT client. Live sign-in, Responses API transport, streaming, conversation persistence, localization controls and notifications remain pending.
+
+
+## 2026-12-04 — Native message composition
+
+- Added a native Vita IME dialog bridge callable from the Lua frontend.
+- Added UTF-8/UTF-16 conversion for message entry, including non-ASCII text.
+- Wired CROSS in the new-chat screen to the system keyboard.
+- Added append-only local draft storage at `ux0:data/ChatGPTVita/drafts.txt`.
+- This is a draft composer only; it does not send prompts or claim to implement conversation history.
