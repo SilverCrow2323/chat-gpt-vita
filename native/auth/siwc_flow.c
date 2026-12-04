@@ -9,7 +9,6 @@
 #include <psp2/appmgr.h>
 #include <stdio.h>
 #include <string.h>
-#include <stdio.h>
 #include <time.h>
 
 static siwc_listener_t g_listener = { .server_socket = -1, .client_socket = -1, .thread_id = -1 };
@@ -100,7 +99,7 @@ int siwc_flow_start(const char *host_id) {
         g_first_registration = loaded == 0;
     }
     rc = vita_https_init();
-    if (rc != 0) { set_flow_error("Vita network/HTTPS initialization failed", rc); return -1; }
+    if (rc != 0) { set_flow_error(vita_https_last_error(), rc); return -1; }
     rc = siwc_listener_start(&g_listener);
     if (rc != 0) { set_flow_error("Loopback callback listener failed", rc); return -1; }
     n = snprintf(g_redirect_uri, sizeof(g_redirect_uri),
