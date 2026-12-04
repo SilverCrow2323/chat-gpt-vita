@@ -111,7 +111,7 @@ int siwc_validate_id_token_documents(const char *jwt, const char *expected_nonce
     mbedtls_mpi N, E;
     int pk_ready = 0, rc = -1;
 
-    if (!jwt || !expected_nonce || !client_id || !discovery_json || !jwks_json) return -1;
+    if (!jwt || !client_id || !discovery_json || !jwks_json) return -1;
     dot1 = strchr(jwt, '.');
     if (!dot1) return -1;
     dot2 = strchr(dot1 + 1, '.');
@@ -149,8 +149,8 @@ int siwc_validate_id_token_documents(const char *jwt, const char *expected_nonce
 
     if (copy_json_string(claims_json, claims_tokens, claims_count, 0, "iss", issuer, sizeof(issuer)) != 0 ||
         strcmp(issuer, OIDC_ISSUER) != 0 ||
-        copy_json_string(claims_json, claims_tokens, claims_count, 0, "nonce", nonce, sizeof(nonce)) != 0 ||
-        strcmp(nonce, expected_nonce) != 0 ||
+        (expected_nonce && (copy_json_string(claims_json, claims_tokens, claims_count, 0, "nonce", nonce, sizeof(nonce)) != 0 ||
+                            strcmp(nonce, expected_nonce) != 0)) ||
         copy_json_string(claims_json, claims_tokens, claims_count, 0, "sub", subject, sizeof(subject)) != 0 ||
         subject[0] == '\0' ||
         !aud_matches(claims_json, claims_tokens, claims_count, 0, client_id, &aud_count)) goto cleanup;
@@ -209,7 +209,7 @@ int siwc_validate_id_token_online(const char *jwt, const char *expected_nonce,
                                   const char *client_id) {
     char discovery[OIDC_JSON_MAX], jwks[OIDC_JSON_MAX];
     int status = 0, rc = -1;
-    if (!jwt || !expected_nonce || !client_id) return -1;
+    if (!jwt || !client_id) return -1;
     memset(discovery, 0, sizeof(discovery));
     memset(jwks, 0, sizeof(jwks));
     if (vita_https_get(OIDC_DISCOVERY_URL, discovery, sizeof(discovery), &status) != 0 ||
@@ -222,4 +222,8 @@ cleanup:
     memset(discovery, 0, sizeof(discovery));
     memset(jwks, 0, sizeof(jwks));
     return rc;
+}
+
+int siwc_validate_refresh_id_token_online(const char *jwt, const char *client_id) {
+    return siwc_validate_id_token_online(jwt, NULL, client_id);
 }
