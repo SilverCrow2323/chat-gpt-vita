@@ -189,12 +189,20 @@ function UI.draw(screen,selected,status)
             text(326,220,0.82,C.muted,T("no_history"))
         end
     else
-        text(326,190,1.0,C.white,"Application settings")
-        text(326,230,0.82,C.muted,"Language: English (default)")
-        text(326,260,0.82,C.muted,vita.authenticated() and "Account: connected (temporary session)" or "Account: not connected")
-        text(326,290,0.82,C.muted,"Press CROSS to sign in with your ChatGPT account.")
-        text(326,320,0.72,C.accent,"Official SIWC login - no API key")
-        text(326,350,0.72,C.muted,"Tokens are held in memory only; restart requires sign-in.")
+        text(326,166,0.82,C.accent,T("settings"))
+        local account = vita.authenticated() and T("connected") or T("not_connected")
+        local options = {
+            T("language") .. ": " .. language_names[language],
+            T("sign_in_option") .. ": " .. account,
+            T("notifications") .. ": " .. (notifications_enabled and T("enabled") or T("disabled"))
+        }
+        for i,label in ipairs(options) do
+            local y = 210 + (i - 1) * 62
+            if selected == i - 1 then rect(314,y-25,580,46,C.panel2) end
+            text(332,y,0.78,selected == i - 1 and C.white or C.muted,label)
+        end
+        text(326,400,0.68,C.muted,T("settings_hint"))
+        text(326,426,0.64,C.accent,T("signin_help"))
     end
     rect(292,458,628,54,C.panel)
     text(310,480,0.72,C.muted,status or "")
