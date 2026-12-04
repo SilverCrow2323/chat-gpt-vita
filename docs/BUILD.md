@@ -1,40 +1,29 @@
-# Build Guide
+# Build and packaging
 
-Target host: MX Linux XFCE. Target device: PS Vita 1000, firmware 3.65 Ensō.
+## Requirements
 
-## Current state
+- VitaSDK 2026.08 or compatible release
+- CMake 3.16+
+- Vita target packages: `libvita2d`, `luajit`
 
-There is no build system or source code yet. This guide is a target workflow, not evidence that the project currently builds.
+Install with `vdpm install libvita2d luajit`.
 
-## Prerequisites
+## Build on MX Linux
 
-Use the VitaSDK 2026.08 release channel for reproducible builds. Follow https://vitasdk.org/ and set `VITASDK` plus `$VITASDK/bin` in `PATH`.
+```sh
+export VITASDK=/usr/local/vitasdk
+export PATH="$VITASDK/bin:$PATH"
+vdpm install libvita2d luajit
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+```
 
-The current package catalogue lists these candidates:
-- `libvita2d` — native 2D rendering.
-- `luajit` — embedded LuaJIT runtime (2.1.0-1).
-- `curl-mbedtls` — HTTPS transport candidate.
-- `mbedtls` — TLS implementation (3.6.5-1).
-- `jansson` — JSON parser (2.15.1-1).
+Expected output: `build/ChatGPTVita.vpk`. Transfer it to the console and install it with VitaShell.
 
-Exact package resolution and linking will be confirmed by the first reproducible build. The developer workstation's existing SDK installation has not been inspected.
+## Automated build
 
-## Planned build interface
+GitHub Actions builds in the pinned `vitasdk/vitasdk:2026.08` image and uploads `ChatGPTVita.vpk` as a workflow artifact after a successful package verification.
 
-Once M1 lands, the repository will provide:
-- `./tools/check-deps.sh`
-- `./tools/build.sh debug`
-- `./tools/build.sh release`
-- deterministic output path for the VPK and checksums.
+## First shell scope
 
-The CMake project will use the VitaSDK toolchain and packaging macros. Dependency versions and hashes must be pinned. Debug and release configurations must be separate.
-
-## Acceptance
-
-A release build is complete only when:
-1. dependency checks pass on a clean supported environment;
-2. the native executable and VPK are generated;
-3. the VPK installs and launches on the target Vita;
-4. the build log, toolchain version and artifact checksum are recorded.
-
-Never publish an uncompiled tree as a release.
+This milestone provides a native Vita executable, vita2d rendering, a LuaJIT-driven interface, basic controller navigation, and VPK packaging. It is an application-shell milestone only: account authorization, network requests, streamed model responses, persistent chat history, localization selection, and notification integration are not implemented yet. Do not treat this shell as the final ChatGPT client.
