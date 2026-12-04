@@ -3,9 +3,15 @@
 #include <limits.h>
 #include <psp2/sysmodule.h>
 #include <psp2/net/http.h>
+#include <psp2/net/net.h>
+#include <psp2/net/netctl.h>
+#include <psp2/libssl.h>
 
 #define HTTP_POOL_SIZE (1024U * 1024U)
 #define HTTP_RESPONSE_HEADERS 8192U
+#define NET_MEMORY_SIZE (4U * 1024U * 1024U)
+#define SSL_POOL_SIZE (300U * 1024U)
+static unsigned char g_net_memory[NET_MEMORY_SIZE];
 
 static int g_http_ready;
 
@@ -20,8 +26,19 @@ static int http_start(void) {
     int rc;
     if (g_http_ready) return 0;
     if ((rc = load_module(SCE_SYSMODULE_NET)) < 0) return rc;
-    if ((rc = load_module(SCE_SYSMODULE_HTTP)) < 0) return rc;
+    /* Vita network control must be initialized before the network stack. */
+    rc = sceNetCtlInit();
+    if (rc < 0) return rc;
+    SceNetInitParam net_param;
+    net_param.memory = g_net_memory;
+    net_param.size = (int)sizeof(g_net_memory);
+    net_param.flags = 0;
+    rc = sceNetInit(&net_param);
+    if (rc < 0) return rc;
     if ((rc = load_module(SCE_SYSMODULE_SSL)) < 0) return rc;
+    rc = sceSslInit(SSL_POOL_SIZE);
+    if (rc < 0 && rc != SCE_SSL_ERROR_ALREADY_INITED) return rc;
+    if ((rc = load_module(SCE_SYSMODULE_HTTP)) < 0) return rc;
     if ((rc = load_module(SCE_SYSMODULE_HTTPS)) < 0) return rc;
     rc = sceHttpInit(HTTP_POOL_SIZE);
     if (rc < 0 && rc != SCE_HTTP_ERROR_ALREADY_INITED) return rc;
