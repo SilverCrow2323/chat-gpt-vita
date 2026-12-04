@@ -19,6 +19,8 @@ jobs:
           /tmp/test_siwc
           cc -std=c11 -Wall -Wextra -Werror -pedantic tests/test_json_token.c native/json/json_token.c -o /tmp/test_json_token
           /tmp/test_json_token
+          cc -std=c11 -Wall -Wextra -Werror -pedantic tests/test_siwc_token_response.c native/auth/siwc_token_response.c native/auth/siwc.c native/json/json_token.c -o /tmp/test_siwc_token_response
+          /tmp/test_siwc_token_response
           cc -std=c11 -Wall -Wextra -Werror -pedantic tests/test_siwc_crypto.c native/auth/siwc_crypto.c -lcrypto -o /tmp/test_siwc_crypto
           cc -std=c11 -Wall -Wextra -Werror -pedantic tests/test_siwc_storage.c native/auth/siwc_storage.c native/auth/siwc_crypto.c -lcrypto -o /tmp/test_siwc_storage
           /tmp/test_siwc_storage
