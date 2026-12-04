@@ -53,16 +53,17 @@ static int http_start(void) {
     return 0;
 }
 
-int vita_https_post(const char *url, const char *content_type,
-                    const void *body, size_t body_size,
-                    char *response, size_t response_size,
-                    int *http_status) {
+static int https_request(int method, const char *url, const char *content_type,
+                         const void *body, size_t body_size,
+                         char *response, size_t response_size,
+                         int *http_status) {
     int tmpl = -1, conn = -1, req = -1, rc = -1;
     size_t used = 0;
     if (response && response_size) response[0] = '\0';
     if (http_status) *http_status = 0;
     if (!url || strncmp(url, "https://", 8) != 0 ||
-        !content_type || !body || body_size == 0 ||
+        (method == SCE_HTTP_METHOD_POST && (!content_type || !body || body_size == 0)) ||
+        (method == SCE_HTTP_METHOD_GET && (body != NULL || body_size != 0)) ||
         body_size > UINT_MAX || !response || response_size < 2 || !http_status)
         return -1;
     if (http_start() < 0) return -1;
@@ -78,11 +79,11 @@ int vita_https_post(const char *url, const char *content_type,
 
     conn = sceHttpCreateConnectionWithURL(tmpl, url, 0);
     if (conn < 0) goto cleanup;
-    req = sceHttpCreateRequestWithURL(conn, SCE_HTTP_METHOD_POST, url,
+    req = sceHttpCreateRequestWithURL(conn, method, url,
                                       (unsigned long long)body_size);
     if (req < 0) goto cleanup;
     if (sceHttpSetResponseHeaderMaxSize(req, HTTP_RESPONSE_HEADERS) < 0) goto cleanup;
-    if (sceHttpAddRequestHeader(req, "Content-Type", content_type, SCE_HTTP_HEADER_OVERWRITE) < 0) goto cleanup;
+    if (content_type && sceHttpAddRequestHeader(req, "Content-Type", content_type, SCE_HTTP_HEADER_OVERWRITE) < 0) goto cleanup;
     if (sceHttpAddRequestHeader(req, "Accept", "application/json", SCE_HTTP_HEADER_OVERWRITE) < 0) goto cleanup;
     if (sceHttpAddRequestHeader(req, "Cache-Control", "no-store", SCE_HTTP_HEADER_OVERWRITE) < 0) goto cleanup;
     if (sceHttpSendRequest(req, body, (unsigned int)body_size) < 0) goto cleanup;
@@ -107,4 +108,17 @@ cleanup:
         memset(response, 0, response_size);
     }
     return rc;
+}
+
+int vita_https_get(const char *url, char *response, size_t response_size, int *http_status) {
+    return https_request(SCE_HTTP_METHOD_GET, url, NULL, NULL, 0,
+                         response, response_size, http_status);
+}
+
+int vita_https_post(const char *url, const char *content_type,
+                    const void *body, size_t body_size,
+                    char *response, size_t response_size,
+                    int *http_status) {
+    return https_request(SCE_HTTP_METHOD_POST, url, content_type, body, body_size,
+                         response, response_size, http_status);
 }
