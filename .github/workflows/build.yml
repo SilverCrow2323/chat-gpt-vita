@@ -25,13 +25,18 @@ jobs:
           cc -std=c11 -Wall -Wextra -Werror -pedantic tests/test_siwc_storage.c native/auth/siwc_storage.c native/auth/siwc_crypto.c -lcrypto -o /tmp/test_siwc_storage
           /tmp/test_siwc_storage
           /tmp/test_siwc_crypto
+      - name: Validate Lua frontend syntax
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y luajit
+          luajit -b assets/main.lua /tmp/main.luac
       - name: Build with pinned VitaSDK container
         run: |
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/workspace" \
             -w /workspace \
             vitasdk/vitasdk:2026.08 \
-            sh -lc 'vdpm install libvita2d luajit mbedtls && luajit -b assets/main.lua /tmp/main.luac && cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" -DCMAKE_BUILD_TYPE=Release && cmake --build build --parallel 2'
+            sh -lc 'vdpm install libvita2d luajit mbedtls && cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" -DCMAKE_BUILD_TYPE=Release && cmake --build build --parallel 2'
       - name: Verify VPK
         run: |
           test -s build/ChatGPTVita.vpk
