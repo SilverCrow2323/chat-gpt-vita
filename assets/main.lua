@@ -82,7 +82,7 @@ local function sidebar(selected)
     text(28,48,1.15,C.white,"CHATGPT")
     text(28,76,0.78,C.accent,"VITA")
     rect(22,104,206,2,C.panel2)
-    local entries={"New chat","History","Settings"}
+    local entries={T("new_chat"),T("history"),T("settings")}
     for i,label in ipairs(entries) do
         local y=132+(i-1)*58
         if selected==i-1 then rect(14,y-25,220,42,C.panel2); rect(14,y-25,4,42,C.accent) end
@@ -101,9 +101,9 @@ end
 function UI.action(screen,selected)
     if screen == 3 then return vita.sign_in() end
     if screen ~= 1 then return "No action available" end
-    local prompt = vita.input("Message ChatGPT", latest_draft)
-    if not prompt then return "Message composition cancelled" end
-    if prompt == "" then return "Empty message not sent" end
+    local prompt = vita.input(T("message_title"), latest_draft)
+    if not prompt then return T("cancelled") end
+    if prompt == "" then return T("empty") end
     local answer, err = vita.send_message(prompt, conversation_context)
     if not answer then
         local draft = io.open("ux0:data/ChatGPTVita/drafts.txt", "ab")
@@ -112,7 +112,7 @@ function UI.action(screen,selected)
             draft:close()
         end
         latest_draft = prompt
-        return "Send failed: " .. tostring(err) .. " (draft saved)"
+        return T("send_failed") .. tostring(err) .. T("draft_saved")
     end
     latest_prompt = prompt
     latest_response = answer
@@ -125,44 +125,44 @@ function UI.action(screen,selected)
         history:close()
         history_preview = string.sub(history_preview .. turn_record, -1200)
     end
-    return "Response completed and saved to local history."
+    return T("history_saved")
 end
 function UI.draw(screen,selected,status)
-    rect(0,0,960,544,C.bg); sidebar(selected)
-    local headings={"Your conversations","New conversation","Conversation history","Settings"}
+    rect(0,0,960,544,C.bg); sidebar(screen==3 and 2 or selected)
+    local headings={T("home"),T("compose"),T("history"),T("settings")}
     text(292,54,1.18,C.white,headings[screen+1] or headings[1])
-    text(292,82,0.76,C.muted,"A native ChatGPT client for PlayStation Vita")
+    text(292,82,0.76,C.muted,T("subtitle"))
     rect(292,104,628,2,C.panel2)
     rect(292,138,628,300,C.panel)
     if screen==0 then
-        text(326,190,1.12,C.white,"Welcome to ChatGPT Vita")
-        text(326,230,0.86,C.muted,"Your portable workspace for conversations.")
-        text(326,286,0.82,C.accent,"NEXT MILESTONE")
-        text(326,316,0.78,C.muted,"Official ChatGPT account sign-in")
-        text(326,342,0.78,C.muted,"Secure connection and streamed responses")
-        text(326,368,0.78,C.muted,"Local conversation history")
+        text(326,190,1.12,C.white,T("welcome"))
+        text(326,230,0.86,C.muted,T("workspace"))
+        text(326,286,0.82,C.accent,T("next"))
+        text(326,316,0.78,C.muted,T("signin"))
+        text(326,342,0.78,C.muted,T("secure"))
+        text(326,368,0.78,C.muted,T("local_history"))
     elseif screen==1 then
         if latest_response ~= "" then
-            text(326,166,0.72,C.accent,"YOU")
+            text(326,166,0.72,C.accent,T("you"))
             draw_wrapped(326,188,latest_prompt,C.white,2)
-            text(326,234,0.72,C.green,"CHATGPT")
+            text(326,234,0.72,C.green,T("assistant"))
             draw_wrapped(326,256,latest_response,C.white,8)
-            text(326,420,0.66,C.muted,"CROSS: new message")
+            text(326,420,0.66,C.muted,T("new_message"))
         else
-            text(326,190,1.0,C.white,"New conversation")
-            text(326,230,0.82,C.muted,"Press CROSS to write and send a message.")
-            text(326,258,0.82,C.muted,"Responses stream live over verified HTTPS.")
+            text(326,190,1.0,C.white,T("compose"))
+            text(326,230,0.82,C.muted,T("compose_help"))
+            text(326,258,0.82,C.muted,T("stream_help"))
             if latest_draft ~= "" then
-                text(326,314,0.76,C.accent,"SAVED DRAFT")
+                text(326,314,0.76,C.accent,T("draft"))
                 draw_wrapped(326,344,latest_draft,C.white,3)
             end
         end
     elseif screen==2 then
-        text(326,166,0.82,C.accent,"LOCAL CONVERSATION HISTORY")
+        text(326,166,0.82,C.accent,T("local_history"))
         if history_preview ~= "" then
             draw_wrapped(326,194,history_preview,C.white,11)
         else
-            text(326,220,0.82,C.muted,"No saved conversations yet.")
+            text(326,220,0.82,C.muted,T("no_history"))
         end
     else
         text(326,190,1.0,C.white,"Application settings")
