@@ -234,6 +234,7 @@ int main(int argc,char *argv[]) {
                 status = "Lua frontend is unavailable";
             } else {
                 screen=selected+1;
+                if (screen == 3) selected=0;
                 if (screen == 1 && g_lua) {
                     lua_getglobal(g_lua, "UI");
                     if (lua_istable(g_lua, -1)) {
@@ -249,7 +250,7 @@ int main(int argc,char *argv[]) {
                 else status="Settings - account and language options";
             }
         }
-        if (pressed&SCE_CTRL_CIRCLE) { screen=0; status="Frontend ready"; }
+        if (pressed&SCE_CTRL_CIRCLE) { screen=0; selected=0; status="Frontend ready"; }
         siwc_flow_state_t auth_state = siwc_flow_poll();
         if (auth_state == SIWC_FLOW_CODE_RECEIVED) {
             status = siwc_flow_exchange() == 0
